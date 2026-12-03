@@ -1,14 +1,30 @@
-# Compila la app en GitHub (sin necesidad del PC) y publica el APK para instalarlo desde el celular:
-# https://github.com/el-ermitanho/mazo-android/releases/tag/ultima
+# Compila El Mazo en GitHub (sin el PC). En main, además:
+#   1) firma el APK con la llave de publicación (secretos; nunca en el repo),
+#   2) lo publica en la Release «ultima» (mismo enlace de siempre: el-mazo.apk),
+#   3) actualiza su entrada en el-ermitanho.github.io/versions.json para que El Mazo lo vea (OTA).
+# En un PR solo compila y corre las pruebas (sin firmar ni publicar).
+# Diseño: docs/actualizaciones/ (ADR 0001–0004).
 name: APK
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APP_ID: com.davidsant7e.mazo
+  APP_NOMBRE: "0 · El Mazo"
+  ASSET_NAME: el-mazo.apk
+  PAGES_REPO: el-ermitanho/el-ermitanho.github.io
 
 jobs:
   compilar:
@@ -16,6 +32,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # para contar los commits (versionCode)
 
       - uses: actions/setup-java@v5
         with:
@@ -25,26 +43,116 @@ jobs:
       # El Android SDK ya viene instalado en las máquinas de GitHub (ANDROID_HOME); Gradle baja lo que falte.
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Pruebas y APK
+      - name: versionCode = número de commits (ADR 0002)
+        id: version
+        run: echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Pruebas y APK de prueba
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug -PversionCodeCi=${{ steps.version.outputs.code }}
 
-      - name: Nombre del APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk el-mazo.apk
+      - name: Llave de publicación (secreto → archivo temporal)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::Falta el secreto RELEASE_KEYSTORE_BASE64 (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: el-mazo-apk
-          path: el-mazo.apk
+      - name: APK firmado (release)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease -PversionCodeCi=${{ steps.version.outputs.code }}
+
+      - name: Verificar firma, paquete y versión
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        id: apk
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -f "$apk" || { echo "::error::No salió app-release.apk (¿quedó sin firmar?)"; ls -R app/build/outputs/apk; exit 1; }
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          firma=$("$bt/apksigner" verify --print-certs "$apk")
+          echo "$firma" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          if echo "$firma" | grep -q "CN=Android Debug"; then
+            echo "::error::El APK quedó firmado con la llave de depuración."; exit 1
+          fi
+          badging=$("$bt/aapt2" dump badging "$apk")
+          paquete=$(echo "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          code=$(echo "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          vname=$(echo "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          minsdk=$(echo "$badging" | sed -n "s/^minSdkVersion:'\([0-9]*\)'.*/\1/p")
+          [ "$paquete" = "$APP_ID" ] || { echo "::error::Paquete $paquete ≠ $APP_ID"; exit 1; }
+          [ "$code" = "${{ steps.version.outputs.code }}" ] || { echo "::error::versionCode $code ≠ ${{ steps.version.outputs.code }}"; exit 1; }
+          cp "$apk" "$ASSET_NAME"
+          {
+            echo "sha256=$(sha256sum "$ASSET_NAME" | cut -d' ' -f1)"
+            echo "code=$code"
+            echo "name=$vname"
+            echo "minsdk=$minsdk"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Borrar la llave del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Publicar en «ultima»
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ultima
           name: El Mazo (última compilación)
-          prerelease: true
-          files: el-mazo.apk
+          prerelease: false
+          make_latest: true
+          files: ${{ env.ASSET_NAME }}
           body: |
-            APK de prueba compilado automáticamente desde `main` (${{ github.sha }}).
-            En el celular: descarga **el-mazo.apk** → ábrelo → permite «Instalar apps desconocidas» para el navegador → Instalar.
+            El Mazo ${{ steps.apk.outputs.name }} (versionCode ${{ steps.apk.outputs.code }}), firmado con la llave de publicación, desde `main` (${{ github.sha }}).
+            SHA-256: `${{ steps.apk.outputs.sha256 }}`
+            En el celular: El Mazo avisa solo cuando hay versión nueva («Actualizar»). La primera vez con esta firma hay que desinstalar la anterior.
+
+      - name: Actualizar versions.json (github.io)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          PAGES_PUSH_TOKEN: ${{ secrets.PAGES_PUSH_TOKEN }}
+          NOTAS: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PAGES_PUSH_TOKEN" ]; then
+            echo "::error::Falta el secreto PAGES_PUSH_TOKEN."; exit 1
+          fi
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/ultima/${ASSET_NAME}"
+          fecha=$(git log -1 --format=%cI)
+          notas=$(printf '%s' "${NOTAS:-}" | head -1 | cut -c1-200)
+          git clone --depth 1 "https://x-access-token:${PAGES_PUSH_TOKEN}@github.com/${PAGES_REPO}.git" pages
+          cd pages
+          rama=$(git rev-parse --abbrev-ref HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3; do
+            ../herramientas/upsert-versions.sh versions.json "$APP_ID" "$APP_NOMBRE" \
+              "${{ steps.apk.outputs.code }}" "${{ steps.apk.outputs.name }}" "$url" \
+              "${{ steps.apk.outputs.sha256 }}" "${{ steps.apk.outputs.minsdk }}" "$fecha" "$notas"
+            git add versions.json
+            git diff --cached --quiet && { echo "Sin cambios."; exit 0; }
+            git commit -q -m "versions.json: $APP_ID ${{ steps.apk.outputs.name }} (${{ steps.apk.outputs.code }})"
+            if git push -q origin "HEAD:$rama"; then exit 0; fi
+            echo "Otro CI escribió a la vez; reintento ($intento)…"
+            git reset -q --hard HEAD~1
+            git pull -q --rebase origin "$rama"
+            sleep $((intento * 5))
+          done
+          echo "::error::No se pudo actualizar versions.json"; exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: el-mazo-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
