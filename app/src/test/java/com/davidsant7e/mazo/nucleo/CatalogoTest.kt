@@ -23,7 +23,7 @@ class CatalogoTest {
             mapOf(
                 "com.davidsant7e.carro" to Instalada("0.3.0", 1L),
                 "com.audionovel.app" to Instalada("0.2.0", 2L),
-                "com.davidsant7e.mazo" to Instalada("0.1.0", 3L),
+                PROPIO to Instalada("0.1.0", 3L),
                 "com.otra.app" to Instalada("1", 4L),
             ),
         )
