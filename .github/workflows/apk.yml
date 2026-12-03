@@ -72,33 +72,20 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease -PversionCodeCi=${{ steps.version.outputs.code }}
 
+      - name: Verificar el APK de prueba (PR)
+        if: github.event_name == 'pull_request'
+        run: herramientas/verificar-apk.sh app/build/outputs/apk/debug/app-debug.apk "$APP_ID" "${{ steps.version.outputs.code }}" --permitir-debug
+
       - name: Verificar firma, paquete y versión
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: apk
         run: |
-          set -euo pipefail
           apk=app/build/outputs/apk/release/app-release.apk
-          test -f "$apk" || { echo "::error::No salió app-release.apk (¿quedó sin firmar?)"; ls -R app/build/outputs/apk; exit 1; }
-          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          firma=$("$bt/apksigner" verify --print-certs "$apk")
-          echo "$firma" | grep -E "Signer #1 certificate (DN|SHA-256)"
-          if echo "$firma" | grep -q "CN=Android Debug"; then
-            echo "::error::El APK quedó firmado con la llave de depuración."; exit 1
+          if [ ! -f "$apk" ]; then
+            echo "::error::No salió app-release.apk (¿quedó sin firmar?)"; ls -R app/build/outputs/apk; exit 1
           fi
-          badging=$("$bt/aapt2" dump badging "$apk")
-          paquete=$(echo "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-          code=$(echo "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
-          vname=$(echo "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
-          minsdk=$(echo "$badging" | sed -n "s/^minSdkVersion:'\([0-9]*\)'.*/\1/p")
-          [ "$paquete" = "$APP_ID" ] || { echo "::error::Paquete $paquete ≠ $APP_ID"; exit 1; }
-          [ "$code" = "${{ steps.version.outputs.code }}" ] || { echo "::error::versionCode $code ≠ ${{ steps.version.outputs.code }}"; exit 1; }
+          herramientas/verificar-apk.sh "$apk" "$APP_ID" "${{ steps.version.outputs.code }}"
           cp "$apk" "$ASSET_NAME"
-          {
-            echo "sha256=$(sha256sum "$ASSET_NAME" | cut -d' ' -f1)"
-            echo "code=$code"
-            echo "name=$vname"
-            echo "minsdk=$minsdk"
-          } >> "$GITHUB_OUTPUT"
 
       - name: Borrar la llave del runner
         if: always()
