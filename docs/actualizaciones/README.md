@@ -34,3 +34,8 @@ flowchart LR
 - El CI firma con una **clave de release fija** (secreto), no con el `debug.keystore` público → actualizar **sin desinstalar**.
 - Se publica un **manifiesto** y El Mazo compara por **`versionCode`** (más confiable que la fecha).
 - El Mazo **descarga e instala** en vez de solo mandar al navegador.
+
+## Estado (3 dic 2026)
+Implementado en El Mazo: `nucleo/Manifiesto.kt` (lógica pura + `ManifiestoTest`), `datos/Actualizador.kt`,
+FileProvider (`res/xml/ota_file_paths.xml`), `apk.yml` firmado y `herramientas/upsert-versions.sh`.
+El asset sigue llamándose `el-mazo.apk` para no romper los enlaces del catálogo.

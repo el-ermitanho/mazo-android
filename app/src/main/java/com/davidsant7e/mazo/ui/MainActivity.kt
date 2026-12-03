@@ -8,14 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import com.davidsant7e.mazo.datos.Actualizador
 import com.davidsant7e.mazo.datos.Apps
 import com.davidsant7e.mazo.datos.Estado
 import com.davidsant7e.mazo.datos.GitHub
 import com.davidsant7e.mazo.nucleo.Ajuste
 import com.davidsant7e.mazo.nucleo.Catalogo
 import com.davidsant7e.mazo.nucleo.Comparacion
+import com.davidsant7e.mazo.nucleo.Decision
 import com.davidsant7e.mazo.nucleo.Depuracion
 import com.davidsant7e.mazo.nucleo.Instalada
+import com.davidsant7e.mazo.nucleo.Manifiesto
 import com.davidsant7e.mazo.nucleo.Requisito
 import com.davidsant7e.mazo.nucleo.Versiones
 import com.davidsant7e.mazo.registro.Registro
@@ -26,19 +29,23 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val apps by lazy { Apps(this) }
     private val estado by lazy { Estado(this) }
+    private val actualizador by lazy { Actualizador(this) }
 
     private var instaladas by mutableStateOf<Map<String, Instalada>>(emptyMap())
     private var requisitos by mutableStateOf<Map<String, List<Requisito>>>(emptyMap())
     private var depuracion by mutableStateOf(Depuracion(false, false, false))
     private var versiones by mutableStateOf<Map<String, Comparacion>>(emptyMap())
     private var buscando by mutableStateOf(false)
+    private var ota by mutableStateOf<Map<String, Decision>>(emptyMap())
+    private var actualizando by mutableStateOf<String?>(null)
+    private var reinstalar by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             TemaMazo {
                 Mazo(
-                    datos = DatosMazo(Catalogo.vista(instaladas), instaladas, requisitos, depuracion, versiones, buscando),
+                    datos = DatosMazo(Catalogo.vista(instaladas), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar),
                     icono = apps::icono,
                     acciones = Acciones(
                         abrir = { avisarSi(!apps.abrir(it), "No se pudo abrir la app.") },
@@ -48,6 +55,8 @@ class MainActivity : ComponentActivity() {
                         desarrollador = { avisarSi(!apps.opcionesDesarrollador(), "No se pudieron abrir las opciones de desarrollador.") },
                         enlace = { avisarSi(!apps.enlace(it), "No hay un navegador para abrir el enlace.") },
                         buscarVersiones = ::buscarVersiones,
+                        actualizar = ::actualizar,
+                        reinstalar = { p -> reinstalar = null; if (p != null) avisarSi(!actualizador.ajustesDe(p), "No se pudieron abrir los ajustes.") },
                     ),
                 )
             }
@@ -68,11 +77,25 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** Compara cada app instalada con el último cambio de su repo público en GitHub. */
+    /**
+     * Compara cada app instalada con el manifiesto OTA (versionCode) y, como respaldo,
+     * con el último cambio de su repo público en GitHub.
+     */
     private fun buscarVersiones() {
         if (buscando) return
         buscando = true
         lifecycleScope.launch {
+            val decisiones = withContext(Dispatchers.IO) {
+                val lectura = actualizador.leerManifiesto()
+                val publicadas = (lectura as? Actualizador.Lectura.Ok)?.apps.orEmpty()
+                if (lectura is Actualizador.Lectura.Falla) Registro.evento("ACTUALIZAR", "buscar", "falla" to lectura.motivo)
+                Catalogo.paquetes.mapNotNull { p ->
+                    val inst = actualizador.instalado(p) ?: return@mapNotNull null
+                    p to Manifiesto.decidir(inst, publicadas[p], android.os.Build.VERSION.SDK_INT)
+                }.toMap()
+            }
+            ota = decisiones
+            Registro.evento("ACTUALIZAR", "encontrada", "disponibles" to decisiones.values.count { it is Decision.Disponible })
             val resultado = withContext(Dispatchers.IO) {
                 val ahora = apps.instaladas()
                 Catalogo.cartas.filter { it.paquete != null && it.paquete in ahora }.associate { c ->
@@ -92,6 +115,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Descarga y abre el instalador de la versión publicada (Android pide confirmar). */
+    private fun actualizar(paquete: String) {
+        val e = (ota[paquete] as? Decision.Disponible)?.entrada ?: return
+        if (actualizando != null) return
+        actualizando = paquete
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { actualizador.actualizar(e) }
+            actualizando = null
+            when (r) {
+                Actualizador.Resultado.InstaladorAbierto -> {}
+                Actualizador.Resultado.FaltaPermiso ->
+                    avisarSi(true, "Permite «Instalar apps desconocidas» para El Mazo y vuelve a tocar «Actualizar».")
+                Actualizador.Resultado.FirmaDistinta -> reinstalar = paquete
+                is Actualizador.Resultado.Falla -> avisarSi(true, r.motivo)
+            }
+        }
+    }
+
     private fun avisarSi(condicion: Boolean, texto: String) {
         if (condicion) Toast.makeText(this, texto, Toast.LENGTH_LONG).show()
     }
@@ -105,6 +146,12 @@ class DatosMazo(
     val depuracion: Depuracion,
     val versiones: Map<String, Comparacion>,
     val buscando: Boolean,
+    /** OTA: decisión por paquete según versions.json. */
+    val ota: Map<String, Decision> = emptyMap(),
+    /** Paquete que se está descargando, si hay uno. */
+    val actualizando: String? = null,
+    /** Paquete cuya versión nueva viene con otra firma (reinstalar una vez). */
+    val reinstalar: String? = null,
 )
 
 /** Lo que la pantalla le pide a la actividad (todo recibe el paquete, salvo enlace que recibe la URL). */
@@ -116,4 +163,7 @@ class Acciones(
     val desarrollador: () -> Unit,
     val enlace: (String) -> Unit,
     val buscarVersiones: () -> Unit,
+    val actualizar: (String) -> Unit = {},
+    /** Cierra el aviso de reinstalación; con paquete, abre sus ajustes para desinstalar. */
+    val reinstalar: (String?) -> Unit = {},
 )

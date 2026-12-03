@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.davidsant7e.mazo.nucleo.Ajuste
 import com.davidsant7e.mazo.nucleo.Carta
+import com.davidsant7e.mazo.nucleo.Catalogo
 import com.davidsant7e.mazo.nucleo.Comparacion
+import com.davidsant7e.mazo.nucleo.Decision
 import com.davidsant7e.mazo.nucleo.Depuracion
 import com.davidsant7e.mazo.nucleo.EstadoReq
 import com.davidsant7e.mazo.nucleo.Instalada
@@ -94,6 +96,11 @@ fun Mazo(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            (datos.ota[PROPIO] as? Decision.Disponible)?.let { d ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "ota-propia") {
+                    AvisoPropio(d, datos.actualizando == PROPIO) { acciones.actualizar(PROPIO) }
+                }
+            }
             item(span = { GridItemSpan(maxLineSpan) }, key = "depuracion") { AvisoDepuracion(datos.depuracion, acciones.desarrollador) }
             titulo("En este celular · ${vista.enEsteCelular.size}")
             if (vista.enEsteCelular.isEmpty()) {
@@ -105,12 +112,12 @@ fun Mazo(
                     carta = c,
                     icono = c.paquete?.let(icono),
                     faltan = Requisitos.faltan(datos.requisitos[p].orEmpty()),
-                    nueva = datos.versiones[p] is Comparacion.HayCambios,
+                    nueva = datos.ota[p] is Decision.Disponible || datos.versiones[p] is Comparacion.HayCambios,
                     alTocar = { c.paquete?.let(acciones.abrir) },
                     alMantener = { elegida = c },
                 )
             }
-            texto("Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «!» = le falta un permiso · «↑» = hay cambios en GitHub.")
+            texto("Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «!» = le falta un permiso · «↑» = hay versión nueva o cambios en GitHub.")
 
             if (vista.sinInstalar.isNotEmpty()) {
                 titulo("Sin instalar · ${vista.sinInstalar.size}")
@@ -139,8 +146,48 @@ fun Mazo(
 
     elegida?.let { c ->
         val p = c.paquete
-        DialogoCarta(c, p?.let { datos.instaladas[it] }, p?.let { datos.requisitos[it] }.orEmpty(), p?.let { datos.versiones[it] }, acciones) { elegida = null }
+        DialogoCarta(
+            c, p?.let { datos.instaladas[it] }, p?.let { datos.requisitos[it] }.orEmpty(), p?.let { datos.versiones[it] },
+            p?.let { datos.ota[it] }, p != null && datos.actualizando == p, acciones,
+        ) { elegida = null }
     }
+
+    datos.reinstalar?.let { p -> AvisoReinstalar(p, Catalogo.porPaquete(p)?.titulo ?: p, acciones.reinstalar) }
+}
+
+private const val PROPIO = "com.davidsant7e.mazo"
+
+/** Hay versión nueva de El Mazo mismo. */
+@Composable
+private fun AvisoPropio(d: Decision.Disponible, descargando: Boolean, actualizar: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("↑ El Mazo ${d.entrada.versionName} disponible", fontWeight = FontWeight.Bold)
+        d.entrada.notas?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        TextButton(onClick = actualizar, enabled = !descargando) { Text(if (descargando) "Descargando…" else "Actualizar") }
+    }
+}
+
+/** La versión nueva viene firmada con otra llave: Android no la deja instalar encima. */
+@Composable
+private fun AvisoReinstalar(paquete: String, nombre: String, responder: (String?) -> Unit) {
+    val propio = paquete == PROPIO
+    AlertDialog(
+        onDismissRequest = { responder(null) },
+        title = { Text("Requiere reinstalar una vez") },
+        text = {
+            Text(
+                "La versión nueva de $nombre está firmada con la llave de publicación y la instalada no. " +
+                    "Android no deja instalarla encima: hay que desinstalar la actual (se pierde su progreso esta única vez) " +
+                    "e instalar la nueva. Desde ahí, las actualizaciones serán en sitio sin perder nada." +
+                    if (propio) "\n\nComo es El Mazo mismo, después de desinstalar baja el APK desde el catálogo (el-ermitanho.github.io)." else "",
+            )
+        },
+        confirmButton = { TextButton(onClick = { responder(paquete) }) { Text("Abrir ajustes para desinstalar") } },
+        dismissButton = { TextButton(onClick = { responder(null) }) { Text("Ahora no") } },
+    )
 }
 
 private fun LazyGridScope.titulo(t: String) {
@@ -229,7 +276,10 @@ private fun AvisoDepuracion(d: Depuracion, abrir: () -> Unit) {
 private val fecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
 
 @Composable
-private fun DialogoCarta(c: Carta, instalada: Instalada?, reqs: List<Requisito>, version: Comparacion?, a: Acciones, cerrar: () -> Unit) {
+private fun DialogoCarta(
+    c: Carta, instalada: Instalada?, reqs: List<Requisito>, version: Comparacion?,
+    ota: Decision?, descargando: Boolean, a: Acciones, cerrar: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = cerrar,
         title = { Text(c.titulo) },
@@ -250,7 +300,18 @@ private fun DialogoCarta(c: Carta, instalada: Instalada?, reqs: List<Requisito>,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                when (version) {
+                when (ota) {
+                    is Decision.Disponible -> Text(
+                        "↑ Versión ${ota.entrada.versionName} lista para instalar desde aquí." + (ota.entrada.notas?.let { " $it" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
+                    )
+                    is Decision.Incompatible -> Text(
+                        "La versión nueva necesita Android con API ${ota.minSdk} o superior.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    else -> {}
+                }
+                if (ota !is Decision.Disponible) when (version) {
                     is Comparacion.HayCambios -> Text(
                         "↑ Hay cambios en GitHub del ${fecha.format(Date(version.cambio.fechaMs))} (${version.cambio.sha}: ${version.cambio.mensaje}). " +
                             if (c.apk != null) "Baja el APK nuevo." else "Actualízala desde el PC: actualizar-todo.bat y compilar-todo.bat → I.",
@@ -266,12 +327,15 @@ private fun DialogoCarta(c: Carta, instalada: Instalada?, reqs: List<Requisito>,
                 }
                 Spacer(Modifier.height(4.dp))
                 val p = c.paquete
+                if (p != null && ota is Decision.Disponible) {
+                    Boton(if (descargando) "Descargando…" else "Actualizar a ${ota.entrada.versionName}") { if (!descargando) a.actualizar(p) }
+                }
                 if (p != null && instalada != null) {
                     Boton("Abrir") { a.abrir(p); cerrar() }
                     Boton("Enviar registro") { a.registro(p); cerrar() }
                     Boton("Ajustes de la app") { a.ajustes(p); cerrar() }
                 }
-                if (instalada == null || version is Comparacion.HayCambios) c.apk?.let { url -> Boton("Descargar APK") { a.enlace(url); cerrar() } }
+                if (ota !is Decision.Disponible && (instalada == null || version is Comparacion.HayCambios)) c.apk?.let { url -> Boton("Descargar APK") { a.enlace(url); cerrar() } }
                 c.repo?.let { url -> Boton("Ver en GitHub") { a.enlace(url); cerrar() } }
             }
         },

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Solo para «Buscar versiones» (API pública de GitHub). -->
+    <!-- «Buscar versiones» (API pública de GitHub) y el manifiesto OTA de github.io. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- OTA: abrir el instalador de Android con el APK descargado (siempre pide confirmar). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+ solo deja ver las apps que se nombran aquí: las de los Arcanos. -->
     <queries>
@@ -47,6 +49,16 @@
             android:authorities="${applicationId}.registro"
             android:exported="false"
             android:initOrder="1000" />
+        <!-- OTA: entrega el APK descargado al instalador; solo expone cache/ota. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.ota"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ota_file_paths" />
+        </provider>
         <activity
             android:name="com.davidsant7e.mazo.registro.EnviarRegistroActivity"
             android:exported="true"
