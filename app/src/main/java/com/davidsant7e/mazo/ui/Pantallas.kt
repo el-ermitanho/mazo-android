@@ -54,6 +54,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.davidsant7e.mazo.nucleo.Ajuste
 import com.davidsant7e.mazo.nucleo.Carta
 import com.davidsant7e.mazo.nucleo.Catalogo
+import com.davidsant7e.mazo.nucleo.PROPIO
 import com.davidsant7e.mazo.nucleo.Comparacion
 import com.davidsant7e.mazo.nucleo.Decision
 import com.davidsant7e.mazo.nucleo.Depuracion
@@ -155,7 +156,6 @@ fun Mazo(
     datos.reinstalar?.let { p -> AvisoReinstalar(p, Catalogo.porPaquete(p)?.titulo ?: p, acciones.reinstalar) }
 }
 
-private const val PROPIO = "com.davidsant7e.mazo"
 
 /** Hay versión nueva de El Mazo mismo. */
 @Composable

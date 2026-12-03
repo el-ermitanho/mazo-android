@@ -1,5 +1,12 @@
 package com.davidsant7e.mazo.nucleo
 
+/**
+ * applicationId de El Mazo (lo que Android y la Android Developer Console conocen).
+ * Desde dic 2026 es io.github.el_ermitanho.*; antes era com.davidsant7e.mazo.
+ * El paquete del código (namespace) sigue siendo com.davidsant7e.mazo.
+ */
+const val PROPIO = "io.github.el_ermitanho.mazo"
+
 /** Dónde vive una carta del mazo. */
 enum class Plataforma { ANDROID, OTRA, LIBRE }
 
@@ -60,7 +67,7 @@ object Catalogo {
     /** Los 22 Arcanos Mayores. Al agregar un proyecto nuevo, se cambia su carta aquí. */
     val cartas: List<Carta> = listOf(
         Carta(0, "El Loco", "El Mazo", "Este lanzador: todas las cartas en un solo lugar.", Plataforma.ANDROID,
-            paquete = "com.davidsant7e.mazo", repo = GH + "mazo-android", apk = apk("mazo-android", "el-mazo.apk")),
+            paquete = PROPIO, repo = GH + "mazo-android", apk = apk("mazo-android", "el-mazo.apk")),
         Carta(1, "El Mago", "El Mago", "Escribir en el PC desde el celular.", Plataforma.ANDROID,
             paquete = "com.davidsant7e.mago", repo = GH + "el-mago", donde = "también en el PC con Windows", bateria = true),
         Carta(2, "La Sacerdotisa", "La Sacerdotisa", "Corrector que explica cada cambio.", Plataforma.ANDROID,
@@ -113,7 +120,7 @@ object Catalogo {
      * Ordena el mazo según lo instalado en el celular. El Mazo mismo no aparece entre las apps
      * (ya estás en él), pero sí cuenta para las cartas tomadas.
      */
-    fun vista(instaladas: Map<String, Instalada>, propio: String = "com.davidsant7e.mazo"): Vista {
+    fun vista(instaladas: Map<String, Instalada>, propio: String = PROPIO): Vista {
         val android = cartas.filter { it.plataforma == Plataforma.ANDROID && it.paquete != propio }
         return Vista(
             enEsteCelular = android.filter { it.paquete in instaladas },

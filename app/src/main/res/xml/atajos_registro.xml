@@ -9,7 +9,7 @@
         android:shortcutLongLabel="@string/registro_atajo_largo">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.davidsant7e.mazo"
+            android:targetPackage="io.github.el_ermitanho.mazo"
             android:targetClass="com.davidsant7e.mazo.registro.EnviarRegistroActivity" />
     </shortcut>
 </shortcuts>

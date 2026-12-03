@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_ID: com.davidsant7e.mazo
+  APP_ID: io.github.el_ermitanho.mazo
   APP_NOMBRE: "0 · El Mazo"
   ASSET_NAME: el-mazo.apk
   PAGES_REPO: el-ermitanho/el-ermitanho.github.io

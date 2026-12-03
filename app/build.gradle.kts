@@ -10,11 +10,11 @@ val versionCodeCi = (findProperty("versionCodeCi") as String?)?.toIntOrNull()
 val llaveRelease = System.getenv("RELEASE_KEYSTORE_PATH")?.takeIf { file(it).exists() }
 
 android {
-    namespace = "com.davidsant7e.mazo"
+    namespace = "com.davidsant7e.mazo" // paquete del código; el de la app (applicationId) es otro
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.davidsant7e.mazo"
+        applicationId = "io.github.el_ermitanho.mazo"
         minSdk = 26
         targetSdk = 36
         versionCode = versionCodeCi ?: 5
