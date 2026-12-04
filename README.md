@@ -4,7 +4,7 @@
 
 Un solo ícono en el celular para todas las apps de los Arcanos. El Loco es la carta que lleva el mazo completo.
 
-## Qué hace (versión 0.2)
+## Qué hace (versión 0.3.0)
 
 - **En este celular**: las apps de los Arcanos instaladas, como cartas del tarot (número romano, ícono de la app y nombre). **Tocar** abre la app.
 - **Mantener presionada una carta**: versión y fecha de la última actualización, **Enviar registro** de esa app (el de `claude/registros.md`), **Ajustes de la app** (permisos, batería, desinstalar) y **Ver en GitHub**.
@@ -34,6 +34,24 @@ Editar `nucleo/Catalogo.kt` (número, nombre, proyecto, paquete, repo, APK, bate
 **Sin el PC**: cada cambio se compila en GitHub y el APK queda en [releases/ultima](https://github.com/el-ermitanho/mazo-android/releases/tag/ultima) → descargar `el-mazo.apk` en el celular.
 
 **Con el PC**: Android Studio → abrir la carpeta → Run, o `C:\Git\compilar-todo.bat` → I.
+
+## Compilar el APK
+
+El proyecto usa Gradle 9.6 (wrapper), Android Gradle Plugin 9.4.0, `compileSdk` 37,
+`minSdk` 26 y `targetSdk` 36. El código se compila para Java 17; CI ejecuta Gradle con JDK 21.
+Android Studio crea `local.properties`; en este equipo apunta al SDK instalado y Git lo ignora.
+
+Desde PowerShell, en la raíz del proyecto:
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+El APK de depuración queda en `app/build/outputs/apk/debug/app-debug.apk`.
+El build local usa `versionCode` 5 y `versionName` 0.3.0; CI reemplaza el `versionCode`
+con el conteo de commits de Git. La variante `debug` usa el keystore de prueba del repo.
+La variante `release` solo queda firmada si se configura la clave de publicación del CI;
+sin ella, el APK release local queda sin firmar.
 
 ## Cómo está hecho
 

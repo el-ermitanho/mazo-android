@@ -1,0 +1,20 @@
+appId: io.github.el_ermitanho.mazo
+name: "E04 · Abre la carta de AudioNovel y la de MicCheck"
+---
+- launchApp
+- waitForAnimationToEnd
+- assertVisible: "0 · El Mazo"
+- scrollUntilVisible:
+    element: "AudioNovel"
+    direction: DOWN
+- tapOn: "AudioNovel"
+- waitForAnimationToEnd
+- takeScreenshot: E04-1-carta-audionovel
+- back
+- scrollUntilVisible:
+    element: "MicCheck"
+    direction: DOWN
+- tapOn: "MicCheck"
+- waitForAnimationToEnd
+- takeScreenshot: E04-2-carta-miccheck
+- backeste
