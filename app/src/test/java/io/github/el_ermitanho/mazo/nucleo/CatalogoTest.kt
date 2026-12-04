@@ -21,7 +21,7 @@ class CatalogoTest {
     @Test fun `vista segun lo instalado`() {
         val v = Catalogo.vista(
             mapOf(
-                "com.davidsant7e.carro" to Instalada("0.3.0", 1L),
+                "io.github.el_ermitanho.elcarro.app" to Instalada("0.3.0", 1L),
                 "com.audionovel.app" to Instalada("0.2.0", 2L),
                 PROPIO to Instalada("0.1.0", 3L),
                 "com.otra.app" to Instalada("1", 4L),
@@ -37,7 +37,9 @@ class CatalogoTest {
 
     @Test fun `apk solo en repos publicos con CI`() {
         val conApk = Catalogo.cartas.filter { it.apk != null }.map { it.numero }
-        assertEquals(listOf(0, 3, 6, 7, 18), conApk)
+        assertEquals(listOf(0, 3, 4, 5, 6, 7, 18, 20), conApk)
         assertTrue(Catalogo.cartas.mapNotNull { it.apk }.all { it.startsWith("https://github.com/el-ermitanho/") && it.endsWith(".apk") })
+        assertEquals("El Juicio", Catalogo.cartas[20].proyecto)
+        assertEquals("io.github.el_ermitanho.eljuicio.app", Catalogo.cartas[20].paquete)
     }
 }

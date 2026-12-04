@@ -39,7 +39,7 @@ class ManifiestoTest {
         val m = Manifiesto.parsear(
             manifiesto(
                 app(),
-                app(id = "com.otra", clave = "com.davidsant7e.luna"), // clave ≠ appId
+                app(id = "com.otra", clave = "io.github.el_ermitanho.laluna.app"), // clave ≠ appId
                 app(id = "com.a", u = "https://evil.example.com/x.apk"),
                 app(id = "com.b", u = "http://github.com/el-ermitanho/x.apk"),
                 app(id = "com.c", u = "https://github.com/el-ermitanho/../otro/x.apk"),
