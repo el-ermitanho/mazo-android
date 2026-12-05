@@ -47,4 +47,14 @@ class CatalogoTest {
         // El Mazo busca la decisión OTA por paquete: si no coincide, la app nunca se actualiza.
         assertEquals("io.github.el_ermitanho.laestrella.app", Catalogo.cartas[17].paquete)
     }
+
+    @Test fun `el manifest deja ver todos los paquetes del catalogo`() {
+        // Android 11+ esconde los paquetes que no están en <queries>: El Mazo los vería
+        // «sin instalar» y no podría actualizarlos por OTA (pasó al migrar a io.github.*).
+        val manifest = listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml")
+            .map { java.io.File(it) }.first { it.isFile }.readText()
+        val declarados = Regex("""<package android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
+        val faltan = Catalogo.paquetes.filter { it != PROPIO && it !in declarados }
+        assertTrue("Faltan en <queries>: $faltan", faltan.isEmpty())
+    }
 }

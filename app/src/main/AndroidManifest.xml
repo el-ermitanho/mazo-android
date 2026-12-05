@@ -8,17 +8,20 @@
 
     <!-- Android 11+ solo deja ver las apps que se nombran aquí: las de los Arcanos. -->
     <queries>
+        <!-- Android 11+ solo deja ver los paquetes declarados aquí. Debe coincidir con
+             Catalogo.paquetes (lo comprueba CatalogoTest): si falta uno, El Mazo lo ve
+             «sin instalar» y no puede actualizarlo por OTA. -->
         <package android:name="com.davidsant7e.mago" />
         <package android:name="com.davidsant7e.sacerdotisa" />
-        <package android:name="com.davidsant7e.emperatriz" />
-        <package android:name="com.davidsant7e.emperador" />
-        <package android:name="com.davidsant7e.enamorados" />
-        <package android:name="com.codelock.app" />
-        <package android:name="com.davidsant7e.carro" />
+        <package android:name="io.github.el_ermitanho.emperatriz.app" />
+        <package android:name="io.github.el_ermitanho.emperador.app" />
+        <package android:name="io.github.el_ermitanho.codelock.app" />
+        <package android:name="io.github.el_ermitanho.losenamorados.app" />
+        <package android:name="io.github.el_ermitanho.elcarro.app" />
         <package android:name="com.davidsant7e.templanza" />
-        <package android:name="com.audionovel.app" />
-        <package android:name="com.davidsant7e.luna" />
-        <package android:name="com.dseu1.miccheck" />
+        <package android:name="io.github.el_ermitanho.laestrella.app" />
+        <package android:name="io.github.el_ermitanho.laluna.app" />
+        <package android:name="io.github.el_ermitanho.eljuicio.app" />
     </queries>
 
     <application
