@@ -22,7 +22,7 @@ class CatalogoTest {
         val v = Catalogo.vista(
             mapOf(
                 "io.github.el_ermitanho.elcarro.app" to Instalada("0.3.0", 1L),
-                "com.audionovel.app" to Instalada("0.2.0", 2L),
+                "io.github.el_ermitanho.laestrella.app" to Instalada("0.5.0", 2L),
                 PROPIO to Instalada("0.1.0", 3L),
                 "com.otra.app" to Instalada("1", 4L),
             ),
@@ -37,9 +37,14 @@ class CatalogoTest {
 
     @Test fun `apk solo en repos publicos con CI`() {
         val conApk = Catalogo.cartas.filter { it.apk != null }.map { it.numero }
-        assertEquals(listOf(0, 3, 4, 5, 6, 7, 18, 20), conApk)
+        assertEquals(listOf(0, 3, 4, 5, 6, 7, 17, 18, 20), conApk)
         assertTrue(Catalogo.cartas.mapNotNull { it.apk }.all { it.startsWith("https://github.com/el-ermitanho/") && it.endsWith(".apk") })
         assertEquals("El Juicio", Catalogo.cartas[20].proyecto)
         assertEquals("io.github.el_ermitanho.eljuicio.app", Catalogo.cartas[20].paquete)
+    }
+
+    @Test fun `el paquete de cada carta coincide con la clave de versions_json`() {
+        // El Mazo busca la decisión OTA por paquete: si no coincide, la app nunca se actualiza.
+        assertEquals("io.github.el_ermitanho.laestrella.app", Catalogo.cartas[17].paquete)
     }
 }
