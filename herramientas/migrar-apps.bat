@@ -13,7 +13,7 @@ rem    5. Al final, si quieres, desinstala las viejas que quedaron migradas.
 rem
 rem  Requisitos: Windows 10/11, adb (Android SDK platform-tools), el celular
 rem  conectado por USB con depuracion USB autorizada.
-rem  Uso:  migrar-apps.bat              (todo)
+rem  Uso:  migrar-apps.bat              (todo; pide confirmar el celular por modelo)
 rem        migrar-apps.bat respaldo     (solo respaldar en el PC, no toca el celular)
 rem  Los respaldos quedan en .\respaldo-arcanos\FECHA\ (un .tar por app).
 rem ===========================================================================
@@ -37,16 +37,49 @@ if not defined ADB (
 )
 "%ADB%" start-server >nul 2>&1
 
+rem ---------------------------------------------------------------- celular
+rem Se confirma el celular por modelo antes de tocar nada; con varios conectados
+rem se elige por numero de serie (ANDROID_SERIAL lo respetan todos los adb siguientes).
 set /a EQUIPOS=0
+set "SERIAL="
+echo Celulares conectados:
 for /f "skip=1 tokens=1,2" %%a in ('call "%ADB%" devices') do (
-  if "%%b"=="device" set /a EQUIPOS+=1
-  if "%%b"=="unauthorized" echo El celular %%a no ha autorizado esta PC: acepta el aviso en la pantalla.
+  if "%%b"=="unauthorized" echo   %%a - NO autorizado: acepta el aviso en su pantalla
+  if "%%b"=="device" (
+    set /a EQUIPOS+=1
+    set "SERIAL=%%a"
+    for /f "delims=" %%m in ('call "%ADB%" -s %%a shell getprop ro.product.model') do echo   %%a - %%m
+  )
 )
-if not "%EQUIPOS%"=="1" (
-  echo Necesito exactamente UN celular conectado y autorizado. Hay %EQUIPOS%.
+if "%EQUIPOS%"=="0" (
+  echo No hay ningun celular conectado y autorizado.
   pause
   exit /b 1
 )
+if not "%EQUIPOS%"=="1" (
+  set "SERIAL="
+  set /p "SERIAL=Hay varios. Escribe el numero de serie del celular a migrar: "
+)
+if not defined SERIAL exit /b 1
+set "ANDROID_SERIAL=%SERIAL%"
+"%ADB%" get-state >nul 2>&1
+if errorlevel 1 (
+  echo No encuentro el celular %SERIAL%.
+  pause
+  exit /b 1
+)
+set "MODELO=?"
+for /f "delims=" %%m in ('call "%ADB%" shell getprop ro.product.model') do set "MODELO=%%m"
+set /a VIEJAS=0
+for %%p in (com.davidsant7e.mazo com.davidsant7e.enamorados com.davidsant7e.carro com.davidsant7e.emperador com.davidsant7e.emperatriz com.davidsant7e.luna com.codelock.app com.dseu1.miccheck com.audionovel.app) do (
+  "%ADB%" shell pm path %%p 2>nul | findstr /b "package:" >nul && set /a VIEJAS+=1
+)
+echo.
+echo Celular elegido: %MODELO% - serie %SERIAL% - tiene %VIEJAS% de 9 apps viejas.
+if "%VIEJAS%"=="0" echo   OJO: no tiene ninguna app vieja. Puede ser el celular equivocado.
+set "OK_CEL="
+set /p "OK_CEL=Es este el celular a migrar? Escribe S para seguir: "
+if /i not "%OK_CEL%"=="S" exit /b 1
 
 for /f %%t in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "ID=%%t"
 set "RESP=%~dp0respaldo-arcanos\%ID%"
@@ -198,7 +231,10 @@ timeout /t 4 /nobreak >nul
 "%ADB%" shell am force-stop %NUEVO%
 "%ADB%" shell "rm -rf %DEST%; mkdir -p %DEST%"
 "%ADB%" push "%TAR%" /data/local/tmp/arcanos-migracion.tar >nul
-"%ADB%" shell "tar -xmf /data/local/tmp/arcanos-migracion.tar -C %DEST% 2>/dev/null; rm -f /data/local/tmp/arcanos-migracion.tar"
+rem tar conserva los permisos originales (0600, dueno shell): la app no podria ni entrar a la
+rem carpeta. Se abre a todos (a+rwX) para que la app lea y borre la copia. boveda.xml no viaja:
+rem esta cifrado con una llave del Keystore de la app vieja (hay que volver a pegar la clave).
+"%ADB%" shell "tar -xmf /data/local/tmp/arcanos-migracion.tar -C %DEST% 2>/dev/null; rm -f /data/local/tmp/arcanos-migracion.tar; rm -f %DEST%/shared_prefs/boveda.xml; chmod -R a+rwX %DEST%"
 set /a EN_CEL=0
 for /f %%n in ('call "%ADB%" shell "find %DEST% -type f | wc -l"') do set /a EN_CEL=%%n
 if !EN_CEL!==0 (
@@ -207,9 +243,9 @@ if !EN_CEL!==0 (
   goto :eof
 )
 if "%TIPO%"=="musica" (
-  "%ADB%" shell "ls /sdcard/Android/data/%VIEJO%/files/Music" >nul 2>&1 && "%ADB%" shell "mkdir -p /sdcard/Android/data/%NUEVO%/files/Music; cp -r /sdcard/Android/data/%VIEJO%/files/Music/. /sdcard/Android/data/%NUEVO%/files/Music/" && echo   Grabaciones copiadas
+  "%ADB%" shell "ls /sdcard/Android/data/%VIEJO%/files/Music" >nul 2>&1 && "%ADB%" shell "mkdir -p /sdcard/Android/data/%NUEVO%/files/Music; cp -r /sdcard/Android/data/%VIEJO%/files/Music/. /sdcard/Android/data/%NUEVO%/files/Music/; chmod -R a+rwX /sdcard/Android/data/%NUEVO%/files/Music 2>/dev/null" && echo   Grabaciones copiadas
 )
-"%ADB%" shell "echo %ID% > %DEST%/LISTO"
+"%ADB%" shell "echo %ID% > %DEST%/LISTO; chmod a+rw %DEST%/LISTO"
 
 rem ---- 4. abrir la nueva: Migracion.kt importa al arrancar
 "%ADB%" shell monkey -p %NUEVO% -c android.intent.category.LAUNCHER 1 >nul 2>&1
