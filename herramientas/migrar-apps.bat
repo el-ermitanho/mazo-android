@@ -231,7 +231,10 @@ timeout /t 4 /nobreak >nul
 "%ADB%" shell am force-stop %NUEVO%
 "%ADB%" shell "rm -rf %DEST%; mkdir -p %DEST%"
 "%ADB%" push "%TAR%" /data/local/tmp/arcanos-migracion.tar >nul
-"%ADB%" shell "tar -xmf /data/local/tmp/arcanos-migracion.tar -C %DEST% 2>/dev/null; rm -f /data/local/tmp/arcanos-migracion.tar"
+rem tar conserva los permisos originales (0600, dueno shell): la app no podria ni entrar a la
+rem carpeta. Se abre a todos (a+rwX) para que la app lea y borre la copia. boveda.xml no viaja:
+rem esta cifrado con una llave del Keystore de la app vieja (hay que volver a pegar la clave).
+"%ADB%" shell "tar -xmf /data/local/tmp/arcanos-migracion.tar -C %DEST% 2>/dev/null; rm -f /data/local/tmp/arcanos-migracion.tar; rm -f %DEST%/shared_prefs/boveda.xml; chmod -R a+rwX %DEST%"
 set /a EN_CEL=0
 for /f %%n in ('call "%ADB%" shell "find %DEST% -type f | wc -l"') do set /a EN_CEL=%%n
 if !EN_CEL!==0 (
@@ -240,9 +243,9 @@ if !EN_CEL!==0 (
   goto :eof
 )
 if "%TIPO%"=="musica" (
-  "%ADB%" shell "ls /sdcard/Android/data/%VIEJO%/files/Music" >nul 2>&1 && "%ADB%" shell "mkdir -p /sdcard/Android/data/%NUEVO%/files/Music; cp -r /sdcard/Android/data/%VIEJO%/files/Music/. /sdcard/Android/data/%NUEVO%/files/Music/" && echo   Grabaciones copiadas
+  "%ADB%" shell "ls /sdcard/Android/data/%VIEJO%/files/Music" >nul 2>&1 && "%ADB%" shell "mkdir -p /sdcard/Android/data/%NUEVO%/files/Music; cp -r /sdcard/Android/data/%VIEJO%/files/Music/. /sdcard/Android/data/%NUEVO%/files/Music/; chmod -R a+rwX /sdcard/Android/data/%NUEVO%/files/Music 2>/dev/null" && echo   Grabaciones copiadas
 )
-"%ADB%" shell "echo %ID% > %DEST%/LISTO"
+"%ADB%" shell "echo %ID% > %DEST%/LISTO; chmod a+rw %DEST%/LISTO"
 
 rem ---- 4. abrir la nueva: Migracion.kt importa al arrancar
 "%ADB%" shell monkey -p %NUEVO% -c android.intent.category.LAUNCHER 1 >nul 2>&1
