@@ -12,6 +12,7 @@ emperatriz-android https://github.com/el-ermitanho/emperatriz-android
 girar-pantalla https://github.com/el-ermitanho/girar-pantalla
 los-enamorados-android https://github.com/el-ermitanho/los-enamorados-android
 justicia https://github.com/el-ermitanho/justicia
+la-fuerza-android https://github.com/el-ermitanho/la-fuerza-android
 la-luna-android https://github.com/el-ermitanho/la-luna-android
 mazo-android https://github.com/el-ermitanho/mazo-android
 miccheck-android https://github.com/el-ermitanho/miccheck-android
