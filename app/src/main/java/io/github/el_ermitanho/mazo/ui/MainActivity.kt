@@ -42,13 +42,20 @@ class MainActivity : ComponentActivity() {
     private var ota by mutableStateOf<Map<String, Decision>>(emptyMap())
     private var actualizando by mutableStateOf<String?>(null)
     private var reinstalar by mutableStateOf<String?>(null)
+    /** «Actualizar todo»: paquetes que faltan, cuántos eran y si se espera que vuelva del instalador. */
+    private var cola by mutableStateOf<List<String>>(emptyList())
+    private var totalCola by mutableStateOf(0)
+    private var esperandoInstalador = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             TemaMazo {
                 Mazo(
-                    datos = DatosMazo(Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar),
+                    datos = DatosMazo(
+                        Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar,
+                        progreso = if (totalCola > 0) Progreso(totalCola - cola.size, totalCola) else null,
+                    ),
                     icono = apps::icono,
                     acciones = Acciones(
                         abrir = { p ->
@@ -59,9 +66,14 @@ class MainActivity : ComponentActivity() {
                         ajuste = { p, a -> avisarSi(!apps.ajuste(p, a), "No se pudo abrir ese ajuste.") },
                         desarrollador = { avisarSi(!apps.opcionesDesarrollador(), "No se pudieron abrir las opciones de desarrollador.") },
                         enlace = { avisarSi(!apps.enlace(it), "No hay un navegador para abrir el enlace.") },
-                        buscarVersiones = ::buscarVersiones,
+                        buscarVersiones = { buscarVersiones() },
                         actualizar = ::actualizar,
-                        reinstalar = { p -> reinstalar = null; if (p != null) avisarSi(!actualizador.ajustesDe(p), "No se pudieron abrir los ajustes.") },
+                        actualizarTodo = ::actualizarTodo,
+                        reinstalar = { p ->
+                            reinstalar = null
+                            if (p != null && actualizador.ajustesDe(p)) esperandoInstalador = totalCola > 0
+                            else { avisarSi(p != null, "No se pudieron abrir los ajustes."); if (totalCola > 0) siguiente() }
+                        },
                     ),
                 )
             }
@@ -76,6 +88,10 @@ class MainActivity : ComponentActivity() {
         usos = contador.todos()
         requisitos = estado.requisitos(instaladas.keys)
         depuracion = estado.depuracion()
+        if (esperandoInstalador) {
+            esperandoInstalador = false
+            siguiente()
+        }
         Registro.evento(
             "MAZO", "revision", "apps" to instaladas.size,
             "con_faltantes" to requisitos.count { (_, r) -> io.github.el_ermitanho.mazo.nucleo.Requisitos.faltan(r) > 0 },
@@ -87,7 +103,7 @@ class MainActivity : ComponentActivity() {
      * Compara cada app instalada con el manifiesto OTA (versionCode) y, como respaldo,
      * con el último cambio de su repo público en GitHub.
      */
-    private fun buscarVersiones() {
+    private fun buscarVersiones(luego: () -> Unit = {}) {
         if (buscando) return
         buscando = true
         lifecycleScope.launch {
@@ -101,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 }.toMap()
             }
             ota = decisiones
+            luego()
             Registro.evento("ACTUALIZAR", "encontrada", "disponibles" to decisiones.values.count { it is Decision.Disponible })
             val resultado = withContext(Dispatchers.IO) {
                 val ahora = apps.instaladas()
@@ -121,20 +138,53 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * «Actualizar todo»: busca versiones y actualiza una por una las que tienen versión nueva.
+     * Android pide confirmar cada instalación; al volver del instalador sigue con la próxima.
+     */
+    private fun actualizarTodo() {
+        if (totalCola > 0 || actualizando != null) return
+        buscarVersiones {
+            cola = Manifiesto.pendientes(ota)
+            totalCola = cola.size
+            Registro.evento("ACTUALIZAR", "todo", "apps" to totalCola)
+            if (cola.isEmpty()) avisarSi(true, "Todas las apps están al día.") else siguiente()
+        }
+    }
+
+    private fun siguiente() {
+        val p = cola.firstOrNull()
+        if (p == null) {
+            if (totalCola > 0) avisarSi(true, "Listo: se revisaron las $totalCola apps con versión nueva.")
+            totalCola = 0
+            buscarVersiones()
+            return
+        }
+        cola = cola.drop(1)
+        actualizar(p)
+    }
+
     /** Descarga y abre el instalador de la versión publicada (Android pide confirmar). */
     private fun actualizar(paquete: String) {
-        val e = (ota[paquete] as? Decision.Disponible)?.entrada ?: return
+        val enCola = totalCola > 0
+        val e = (ota[paquete] as? Decision.Disponible)?.entrada ?: return run { if (enCola) siguiente() }
         if (actualizando != null) return
         actualizando = paquete
         lifecycleScope.launch {
             val r = withContext(Dispatchers.IO) { actualizador.actualizar(e) }
             actualizando = null
             when (r) {
-                Actualizador.Resultado.InstaladorAbierto -> {}
-                Actualizador.Resultado.FaltaPermiso ->
+                Actualizador.Resultado.InstaladorAbierto -> esperandoInstalador = enCola
+                Actualizador.Resultado.FaltaPermiso -> {
+                    cola = emptyList()
+                    totalCola = 0
                     avisarSi(true, "Permite «Instalar apps desconocidas» para El Mazo y vuelve a tocar «Actualizar».")
-                Actualizador.Resultado.FirmaDistinta -> reinstalar = paquete
-                is Actualizador.Resultado.Falla -> avisarSi(true, r.motivo)
+                }
+                Actualizador.Resultado.FirmaDistinta -> reinstalar = paquete // al cerrar el aviso, sigue la cola
+                is Actualizador.Resultado.Falla -> {
+                    avisarSi(true, "${e.nombre}: ${r.motivo}")
+                    if (enCola) siguiente()
+                }
             }
         }
     }
@@ -158,7 +208,12 @@ class DatosMazo(
     val actualizando: String? = null,
     /** Paquete cuya versión nueva viene con otra firma (reinstalar una vez). */
     val reinstalar: String? = null,
+    /** «Actualizar todo» en curso. */
+    val progreso: Progreso? = null,
 )
+
+/** Cuántas apps de la cola ya se pasaron al instalador, de cuántas. */
+data class Progreso(val hechas: Int, val total: Int)
 
 /** Lo que la pantalla le pide a la actividad (todo recibe el paquete, salvo enlace que recibe la URL). */
 class Acciones(
@@ -170,6 +225,8 @@ class Acciones(
     val enlace: (String) -> Unit,
     val buscarVersiones: () -> Unit,
     val actualizar: (String) -> Unit = {},
+    /** Busca versiones y actualiza todas las que tienen una nueva, una por una. */
+    val actualizarTodo: () -> Unit = {},
     /** Cierra el aviso de reinstalación; con paquete, abre sus ajustes para desinstalar. */
     val reinstalar: (String?) -> Unit = {},
 )

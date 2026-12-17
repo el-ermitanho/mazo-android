@@ -19,6 +19,23 @@ class ManifiestoTest {
 
     private fun entrada(code: Long = 42, minSdk: Int = 26) = Manifiesto.parsear(manifiesto(app(code = code, minSdk = minSdk)))!!.values.single()
 
+    @Test fun `actualizar todo solo toma las disponibles y deja El Mazo de ultimo`() {
+        val e = entrada()
+        val ota = mapOf(
+            PROPIO to Decision.Disponible(e),
+            "io.github.el_ermitanho.laluna.app" to Decision.Disponible(e),
+            "com.davidsant7e.mago" to Decision.Disponible(e),
+            "io.github.el_ermitanho.elcarro.app" to Decision.AlDia,
+            "io.github.el_ermitanho.lafuerza.app" to Decision.Incompatible(99),
+            "com.davidsant7e.templanza" to Decision.NoPublicada,
+        )
+        assertEquals(
+            listOf("com.davidsant7e.mago", "io.github.el_ermitanho.laluna.app", PROPIO),
+            Manifiesto.pendientes(ota),
+        )
+        assertEquals(emptyList<String>(), Manifiesto.pendientes(mapOf("x" to Decision.AlDia)))
+    }
+
     @Test fun `lee una entrada valida`() {
         val e = entrada()
         assertEquals("io.github.el_ermitanho.mazo", e.appId)
