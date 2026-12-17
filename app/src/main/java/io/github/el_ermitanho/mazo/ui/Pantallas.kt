@@ -118,7 +118,7 @@ fun Mazo(
                     alMantener = { elegida = c },
                 )
             }
-            texto("Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «!» = le falta un permiso · «↑» = hay versión nueva o cambios en GitHub.")
+            texto("Las que más abres desde aquí van primero. Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «!» = le falta un permiso · «↑» = hay versión nueva o cambios en GitHub.")
 
             if (vista.sinInstalar.isNotEmpty()) {
                 titulo("Sin instalar · ${vista.sinInstalar.size}")

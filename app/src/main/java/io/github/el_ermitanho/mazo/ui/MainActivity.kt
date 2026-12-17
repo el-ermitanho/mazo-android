@@ -12,6 +12,7 @@ import io.github.el_ermitanho.mazo.datos.Actualizador
 import io.github.el_ermitanho.mazo.datos.Apps
 import io.github.el_ermitanho.mazo.datos.Estado
 import io.github.el_ermitanho.mazo.datos.GitHub
+import io.github.el_ermitanho.mazo.datos.Usos
 import io.github.el_ermitanho.mazo.nucleo.Ajuste
 import io.github.el_ermitanho.mazo.nucleo.Catalogo
 import io.github.el_ermitanho.mazo.nucleo.Comparacion
@@ -30,8 +31,10 @@ class MainActivity : ComponentActivity() {
     private val apps by lazy { Apps(this) }
     private val estado by lazy { Estado(this) }
     private val actualizador by lazy { Actualizador(this) }
+    private val contador by lazy { Usos(this) }
 
     private var instaladas by mutableStateOf<Map<String, Instalada>>(emptyMap())
+    private var usos by mutableStateOf<Map<String, Int>>(emptyMap())
     private var requisitos by mutableStateOf<Map<String, List<Requisito>>>(emptyMap())
     private var depuracion by mutableStateOf(Depuracion(false, false, false))
     private var versiones by mutableStateOf<Map<String, Comparacion>>(emptyMap())
@@ -45,10 +48,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             TemaMazo {
                 Mazo(
-                    datos = DatosMazo(Catalogo.vista(instaladas), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar),
+                    datos = DatosMazo(Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar),
                     icono = apps::icono,
                     acciones = Acciones(
-                        abrir = { avisarSi(!apps.abrir(it), "No se pudo abrir la app.") },
+                        abrir = { p ->
+                            if (apps.abrir(p)) usos = contador.sumar(p) else avisarSi(true, "No se pudo abrir la app.")
+                        },
                         registro = { avisarSi(!apps.enviarRegistro(it), "Esta versión aún no tiene «Enviar registro»: actualízala desde el PC.") },
                         ajustes = { avisarSi(!apps.ajustes(it), "No se pudieron abrir los ajustes.") },
                         ajuste = { p, a -> avisarSi(!apps.ajuste(p, a), "No se pudo abrir ese ajuste.") },
@@ -68,6 +73,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         instaladas = apps.instaladas()
+        usos = contador.todos()
         requisitos = estado.requisitos(instaladas.keys)
         depuracion = estado.depuracion()
         Registro.evento(
