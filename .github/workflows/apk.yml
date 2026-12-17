@@ -41,7 +41,7 @@ jobs:
           java-version: 21
 
       # El Android SDK ya viene instalado en las máquinas de GitHub (ANDROID_HOME); Gradle baja lo que falte.
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: versionCode = número de commits (ADR 0002)
         id: version
@@ -93,7 +93,7 @@ jobs:
 
       - name: Publicar en «ultima»
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ultima
           name: El Mazo (última compilación)
