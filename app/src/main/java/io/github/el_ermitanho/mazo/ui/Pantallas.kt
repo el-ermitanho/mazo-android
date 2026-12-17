@@ -60,6 +60,7 @@ import io.github.el_ermitanho.mazo.nucleo.Decision
 import io.github.el_ermitanho.mazo.nucleo.Depuracion
 import io.github.el_ermitanho.mazo.nucleo.EstadoReq
 import io.github.el_ermitanho.mazo.nucleo.Instalada
+import io.github.el_ermitanho.mazo.nucleo.Manifiesto
 import io.github.el_ermitanho.mazo.nucleo.Requisito
 import io.github.el_ermitanho.mazo.nucleo.Requisitos
 import java.text.SimpleDateFormat
@@ -100,6 +101,13 @@ fun Mazo(
             (datos.ota[PROPIO] as? Decision.Disponible)?.let { d ->
                 item(span = { GridItemSpan(maxLineSpan) }, key = "ota-propia") {
                     AvisoPropio(d, datos.actualizando == PROPIO) { acciones.actualizar(PROPIO) }
+                }
+            }
+            val pendientes = Manifiesto.pendientes(datos.ota)
+            // Si solo falta El Mazo, basta con su propio aviso.
+            if (datos.progreso != null || pendientes.any { it != PROPIO }) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "actualizar-todo") {
+                    AvisoActualizarTodo(pendientes.size, datos.progreso, datos.buscando || datos.actualizando != null, acciones.actualizarTodo)
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "depuracion") { AvisoDepuracion(datos.depuracion, acciones.desarrollador) }
@@ -167,6 +175,24 @@ private fun AvisoPropio(d: Decision.Disponible, descargando: Boolean, actualizar
         Text("↑ El Mazo ${d.entrada.versionName} disponible", fontWeight = FontWeight.Bold)
         d.entrada.notas?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         TextButton(onClick = actualizar, enabled = !descargando) { Text(if (descargando) "Descargando…" else "Actualizar") }
+    }
+}
+
+/** Hay apps con versión nueva: «Actualizar todo» las instala una por una (Android pide confirmar cada una). */
+@Composable
+private fun AvisoActualizarTodo(pendientes: Int, progreso: Progreso?, ocupado: Boolean, actualizarTodo: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (progreso != null) {
+            Text("↑ Actualizando ${minOf(progreso.hechas, progreso.total)} de ${progreso.total}…", fontWeight = FontWeight.Bold)
+            Text("Confirma cada instalación; al volver sigue con la próxima.", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text("↑ ${if (pendientes == 1) "1 app tiene" else "$pendientes apps tienen"} versión nueva", fontWeight = FontWeight.Bold)
+            Text("Android pide confirmar cada una.", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = actualizarTodo, enabled = !ocupado) { Text("Actualizar todo") }
+        }
     }
 }
 

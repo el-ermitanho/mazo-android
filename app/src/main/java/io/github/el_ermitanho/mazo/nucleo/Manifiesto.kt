@@ -100,6 +100,16 @@ object Manifiesto {
         else -> Decision.AlDia // igual o downgrade: nunca se baja de versión
     }
 
+    /**
+     * «Actualizar todo»: los paquetes con versión nueva, en el orden del mazo. El Mazo va de último
+     * porque al instalarse se cierra y cortaría la cola.
+     */
+    fun pendientes(ota: Map<String, Decision>, propio: String = PROPIO): List<String> {
+        val disponibles = ota.filterValues { it is Decision.Disponible }.keys
+        val orden = Catalogo.paquetes.filter { it in disponibles } + (disponibles - Catalogo.paquetes.toSet()).sorted()
+        return orden.filter { it != propio } + listOfNotNull(propio.takeIf { it in disponibles })
+    }
+
     /** Compara el SHA-256 calculado con el del manifiesto (sin importar mayúsculas, tiempo ~constante). */
     fun shaCoincide(calculado: String, esperado: String): Boolean {
         val a = calculado.lowercase().toByteArray()

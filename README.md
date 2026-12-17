@@ -13,7 +13,7 @@ Un solo ícono en el celular para todas las apps de los Arcanos. El Loco es la c
 - **Cartas libres**: los números que aún no tienen proyecto.
 - **Permisos de cada app**: al mantener presionada una carta se ve qué tiene y qué le falta (accesibilidad, «Mostrar sobre otras apps», notificaciones, ubicación, micrófono, Bluetooth, cámara, batería sin restricciones y el permiso opcional que se da con adb), con un botón **Abrir** que lleva al ajuste exacto. Si le falta algo, la carta muestra **«!»**. Lo que Android no deja ver desde otra app sale con «?».
 - **Depuración USB**: aviso arriba si la depuración USB o la inalámbrica están activas (útil para instalar desde el PC; algunos bancos no abren con ella activa) o apagadas, con botón a Opciones de desarrollador.
-- **Versiones**: al abrir (y con «Buscar versiones») compara cada app con el último cambio de su repo en GitHub. Si hay cambios después de instalarla, la carta muestra **«↑»** y el detalle dice qué cambió y cómo actualizar (APK o desde el PC). Los repos privados se actualizan desde el PC.
+- **Versiones**: al abrir (y con «Buscar versiones») compara cada app con el último cambio de su repo en GitHub. Si hay cambios después de instalarla, la carta muestra **«↑»** y el detalle dice qué cambió y cómo actualizar (APK o desde el PC). Los repos privados se actualizan desde el PC. Si hay varias con versión nueva, **Actualizar todo** las descarga e instala una por una (Android pide confirmar cada una; El Mazo se actualiza de último).
 - Se actualiza solo al volver a la app (por ejemplo, después de instalar o desinstalar algo).
 - Tiene su propio registro y atajo «Enviar registro».
 
