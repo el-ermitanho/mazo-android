@@ -21,15 +21,8 @@ android {
         versionName = "0.3.0"
     }
 
-    // Llave de prueba compartida (firma/LEEME.md) para los builds debug del PC y del CI.
     // El APK publicado (release) lo firma el CI con la llave de publicación (ver arriba).
     signingConfigs {
-        getByName("debug") {
-            storeFile = rootProject.file("firma/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         if (llaveRelease != null) {
             create("release") {
                 storeFile = file(llaveRelease)

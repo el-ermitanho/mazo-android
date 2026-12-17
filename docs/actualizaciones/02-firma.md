@@ -41,5 +41,5 @@ Conviene hacer la migración app por app, avisando antes (El Mazo puede marcar �
 ## Seguridad
 - La clave de release **jamás** en el repo (el barrido del 28 nov confirmó que los `debug.keystore` están públicos: sirven para depurar, **no** como clave de release).
 - Si la clave se filtra, cualquiera puede publicar un APK que Android acepte como actualización legítima → tratarla como un secreto de verdad (rotarla implica otra reinstalación única).
-- El `debug.keystore` del repo se puede dejar solo para compilar en local; el release nunca lo usa.
+- Desde el 14 dic 2026 ya no hay `debug.keystore` en los repos (auditoría del 6 dic: una llave pública con el mismo `applicationId` permitía pasar un APK ajeno por «actualización» de una instalación firmada con ella). Cada equipo firma la depuración con su propia llave; el release nunca la usó.
 - Pasa por `auditoria-seguridad` antes de distribuir.
