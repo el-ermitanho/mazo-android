@@ -35,6 +35,21 @@ class CatalogoTest {
         assertEquals(listOf(12, 13, 15, 16), v.libres.map { it.numero })
     }
 
+    @Test fun `las mas usadas van primero y el empate respeta el numero`() {
+        val instaladas = listOf(
+            "com.davidsant7e.mago", "io.github.el_ermitanho.elcarro.app",
+            "io.github.el_ermitanho.laestrella.app", "io.github.el_ermitanho.laluna.app",
+        ).associateWith { Instalada("1", 1L) }
+        val usos = mapOf(
+            "io.github.el_ermitanho.laluna.app" to 9,
+            "io.github.el_ermitanho.elcarro.app" to 3,
+            "io.github.el_ermitanho.laestrella.app" to 3,
+            "com.otra.app" to 50,
+        )
+        val v = Catalogo.vista(instaladas, usos = usos)
+        assertEquals(listOf(18, 7, 17, 1), v.enEsteCelular.map { it.numero })
+    }
+
     @Test fun `apk solo en repos publicos con CI`() {
         val conApk = Catalogo.cartas.filter { it.apk != null }.map { it.numero }
         assertEquals(listOf(0, 3, 4, 5, 6, 7, 8, 17, 18, 20), conApk)

@@ -126,11 +126,14 @@ object Catalogo {
     /**
      * Ordena el mazo según lo instalado en el celular. El Mazo mismo no aparece entre las apps
      * (ya estás en él), pero sí cuenta para las cartas tomadas.
+     *
+     * @param usos veces que se abrió cada paquete desde El Mazo: las instaladas más usadas van
+     * primero; con el mismo uso, por número de carta.
      */
-    fun vista(instaladas: Map<String, Instalada>, propio: String = PROPIO): Vista {
+    fun vista(instaladas: Map<String, Instalada>, propio: String = PROPIO, usos: Map<String, Int> = emptyMap()): Vista {
         val android = cartas.filter { it.plataforma == Plataforma.ANDROID && it.paquete != propio }
         return Vista(
-            enEsteCelular = android.filter { it.paquete in instaladas },
+            enEsteCelular = android.filter { it.paquete in instaladas }.sortedByDescending { usos[it.paquete] ?: 0 },
             sinInstalar = android.filter { it.paquete !in instaladas },
             otrasPlataformas = cartas.filter { it.plataforma == Plataforma.OTRA },
             libres = cartas.filter { it.plataforma == Plataforma.LIBRE },

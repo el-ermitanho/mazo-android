@@ -6,7 +6,7 @@ Un solo ícono en el celular para todas las apps de los Arcanos. El Loco es la c
 
 ## Qué hace (versión 0.3.0)
 
-- **En este celular**: las apps de los Arcanos instaladas, como cartas del tarot (número romano, ícono de la app y nombre). **Tocar** abre la app.
+- **En este celular**: las apps de los Arcanos instaladas, como cartas del tarot (número romano, ícono de la app y nombre). **Tocar** abre la app. Las que más abres desde El Mazo van primero (el conteo queda solo en el celular).
 - **Mantener presionada una carta**: versión y fecha de la última actualización, **Enviar registro** de esa app (el de `claude/registros.md`), **Ajustes de la app** (permisos, batería, desinstalar) y **Ver en GitHub**.
 - **Sin instalar**: las apps Android del mazo que faltan en este celular; si el repo es público y compila en GitHub, **Descargar APK**; si no, se instala desde el PC (`C:\Git\compilar-todo.bat` → I).
 - **En otras plataformas**: los proyectos del PC, VS Code y la web (La Rueda, La Justicia, El Sol, El Mundo, El Ermitaño).
