@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -49,8 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import io.github.el_ermitanho.arcanos.ui.Arcanos
+import io.github.el_ermitanho.arcanos.ui.ArcanosColores
+import io.github.el_ermitanho.arcanos.ui.ArcanosEspacios
+import io.github.el_ermitanho.arcanos.ui.ArcanosRadios
 import io.github.el_ermitanho.mazo.nucleo.Ajuste
 import io.github.el_ermitanho.mazo.nucleo.Carta
 import io.github.el_ermitanho.mazo.nucleo.Catalogo
@@ -84,19 +88,19 @@ fun Mazo(
                 title = { Text("0 · El Mazo") },
                 actions = {
                     TextButton(onClick = acciones.buscarVersiones, enabled = !datos.buscando) {
-                        Text(if (datos.buscando) "Buscando…" else "Buscar versiones", color = Durazno)
+                        Text(if (datos.buscando) "Buscando…" else "Buscar versiones", color = Arcanos.colores.durazno)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AzulNoche, titleContentColor = Durazno),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Arcanos.colores.noche, titleContentColor = Arcanos.colores.durazno),
             )
         },
     ) { pad ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 104.dp),
             modifier = Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(ArcanosEspacios.Esp3),
+            horizontalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp2),
+            verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp2),
         ) {
             (datos.ota[PROPIO] as? Decision.Disponible)?.let { d ->
                 item(span = { GridItemSpan(maxLineSpan) }, key = "ota-propia") {
@@ -169,11 +173,11 @@ fun Mazo(
 @Composable
 private fun AvisoPropio(d: Decision.Disponible, descargando: Boolean, actualizar: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(ArcanosRadios.RadioM)).padding(ArcanosEspacios.Esp4),
+        verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp1),
     ) {
         Text("↑ El Mazo ${d.entrada.versionName} disponible", fontWeight = FontWeight.Bold)
-        d.entrada.notas?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        d.entrada.notas?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         TextButton(onClick = actualizar, enabled = !descargando) { Text(if (descargando) "Descargando…" else "Actualizar") }
     }
 }
@@ -182,15 +186,15 @@ private fun AvisoPropio(d: Decision.Disponible, descargando: Boolean, actualizar
 @Composable
 private fun AvisoActualizarTodo(pendientes: Int, progreso: Progreso?, ocupado: Boolean, actualizarTodo: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(ArcanosRadios.RadioM)).padding(ArcanosEspacios.Esp4),
+        verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp1),
     ) {
         if (progreso != null) {
             Text("↑ Actualizando ${minOf(progreso.hechas, progreso.total)} de ${progreso.total}…", fontWeight = FontWeight.Bold)
-            Text("Confirma cada instalación; al volver sigue con la próxima.", style = MaterialTheme.typography.bodySmall)
+            Text("Confirma cada instalación; al volver sigue con la próxima.", style = MaterialTheme.typography.bodyMedium)
         } else {
             Text("↑ ${if (pendientes == 1) "1 app tiene" else "$pendientes apps tienen"} versión nueva", fontWeight = FontWeight.Bold)
-            Text("Android pide confirmar cada una.", style = MaterialTheme.typography.bodySmall)
+            Text("Android pide confirmar cada una.", style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = actualizarTodo, enabled = !ocupado) { Text("Actualizar todo") }
         }
     }
@@ -218,13 +222,13 @@ private fun AvisoReinstalar(paquete: String, nombre: String, responder: (String?
 
 private fun LazyGridScope.titulo(t: String) {
     item(span = { GridItemSpan(maxLineSpan) }, key = "t-$t") {
-        Text(t, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(t, Modifier.padding(top = ArcanosEspacios.Esp2), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
 
 private fun LazyGridScope.texto(t: String) {
     item(span = { GridItemSpan(maxLineSpan) }, key = "x-$t") {
-        Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -235,54 +239,59 @@ private fun CartaApp(
     carta: Carta, icono: Drawable?, apagada: Boolean = false, faltan: Int = 0, nueva: Boolean = false,
     alTocar: () -> Unit, alMantener: () -> Unit,
 ) {
-    val fondo = if (apagada) MaterialTheme.colorScheme.surfaceVariant else AzulNoche
-    val tinta = if (apagada) MaterialTheme.colorScheme.onSurfaceVariant else Durazno
+    // Instalada: carta en azul noche fijo (en claro y en oscuro) con tinta durazno.
+    val fondo = if (apagada) MaterialTheme.colorScheme.surfaceVariant else Arcanos.colores.noche
+    val tinta = if (apagada) MaterialTheme.colorScheme.onSurfaceVariant else Arcanos.colores.durazno
     Box {
     Column(
         Modifier
             .fillMaxWidth()
             .aspectRatio(0.62f)
-            .background(fondo, RoundedCornerShape(12.dp))
-            .border(1.dp, tinta.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .background(fondo, RoundedCornerShape(ArcanosRadios.RadioM))
+            .border(1.dp, tinta.copy(alpha = 0.6f), RoundedCornerShape(ArcanosRadios.RadioM))
             .combinedClickable(onClick = alTocar, onLongClick = alMantener, onLongClickLabel = "Opciones")
-            .padding(8.dp),
+            .padding(ArcanosEspacios.Esp2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(carta.romano, color = tinta, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 2.sp)
+        Text(carta.romano, color = tinta, style = Arcanos.estilos.cartaNumero)
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
             val bmp = remember(icono) { icono?.toBitmap(144, 144)?.asImageBitmap() }
             if (bmp != null) {
                 Image(bmp, contentDescription = null, Modifier.size(56.dp))
             } else {
-                Text(carta.romano, color = tinta.copy(alpha = 0.5f), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(carta.romano, color = tinta.copy(alpha = 0.5f), style = Arcanos.estilos.cartaNombre)
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                carta.nombre.uppercase(), color = tinta, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center, maxLines = 2, letterSpacing = 1.sp, lineHeight = 12.sp,
+                carta.nombre.uppercase(), color = tinta, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             if (carta.proyecto.isNotBlank() && carta.proyecto != carta.nombre) {
                 Text(
-                    carta.proyecto, color = if (apagada) tinta else Color.White, fontSize = 10.sp,
+                    carta.proyecto, color = if (apagada) tinta else ArcanosColores.oscuro.tinta, style = MaterialTheme.typography.labelSmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
         }
     }
     // Marcas en la esquina: «!» le falta un permiso; «↑» hay cambios en GitHub.
-    Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (nueva) Marca("↑", Durazno, AzulNoche)
-        if (faltan > 0) Marca("!", MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+    // Solo salen en cartas instaladas, que siempre son azul noche: por eso el rojo es el del tema oscuro.
+    Row(Modifier.align(Alignment.TopEnd).padding(ArcanosEspacios.Esp1), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (nueva) Marca("↑", Arcanos.colores.durazno, Arcanos.colores.noche)
+        if (faltan > 0) Marca("!", ArcanosColores.oscuro.error, ArcanosColores.oscuro.noche)
     }
     }
 }
 
 @Composable
 private fun Marca(texto: String, fondo: Color, tinta: Color) {
-    Box(Modifier.size(20.dp).background(fondo, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-        Text(texto, color = tinta, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    Box(
+        Modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp).background(fondo, RoundedCornerShape(ArcanosRadios.RadioPill)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(texto, color = tinta, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -290,11 +299,11 @@ private fun Marca(texto: String, fondo: Color, tinta: Color) {
 private fun AvisoDepuracion(d: Depuracion, abrir: () -> Unit) {
     val color = if (d.activa) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
     Column(
-        Modifier.fillMaxWidth().background(color, RoundedCornerShape(12.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().background(color, RoundedCornerShape(ArcanosRadios.RadioM)).padding(ArcanosEspacios.Esp4),
+        verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp1),
     ) {
         Text(if (d.activa) "Depuración activa" else "Depuración apagada", fontWeight = FontWeight.Bold)
-        Text(d.aviso, style = MaterialTheme.typography.bodySmall)
+        Text(d.aviso, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = abrir) { Text("Opciones de desarrollador") }
     }
 }
@@ -310,7 +319,7 @@ private fun DialogoCarta(
         onDismissRequest = cerrar,
         title = { Text(c.titulo) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp2)) {
                 if (c.proyecto.isNotBlank()) Text(c.proyecto, fontWeight = FontWeight.Bold)
                 if (c.descripcion.isNotBlank()) Text(c.descripcion)
                 c.donde?.let { Text("Dónde: $it", style = MaterialTheme.typography.bodySmall) }
@@ -348,10 +357,10 @@ private fun DialogoCarta(
                     null -> {}
                 }
                 if (reqs.isNotEmpty() && c.paquete != null) {
-                    Text("Permisos", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    Text("Permisos", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = ArcanosEspacios.Esp1))
                     reqs.forEach { r -> FilaRequisito(c.paquete, r, a) }
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(ArcanosEspacios.Esp1))
                 val p = c.paquete
                 if (p != null && ota is Decision.Disponible) {
                     Boton(if (descargando) "Descargando…" else "Actualizar a ${ota.entrada.versionName}") { if (!descargando) a.actualizar(p) }
@@ -380,7 +389,7 @@ private fun Boton(texto: String, alTocar: () -> Unit) {
 @Composable
 private fun FilaRequisito(paquete: String, r: Requisito, a: Acciones) {
     val (signo, color) = when (r.estado) {
-        EstadoReq.OK -> "✓" to MaterialTheme.colorScheme.primary
+        EstadoReq.OK -> "✓" to Arcanos.colores.exito
         EstadoReq.FALTA -> (if (r.opcional) "○" else "✗") to (if (r.opcional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
         EstadoReq.DESCONOCIDO -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
     }

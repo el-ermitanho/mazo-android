@@ -9,6 +9,15 @@ plugins {
 val versionCodeCi = (findProperty("versionCodeCi") as String?)?.toIntOrNull()
 val llaveRelease = System.getenv("RELEASE_KEYSTORE_PATH")?.takeIf { file(it).exists() }
 
+// Arcanos UI: tema y recursos desde el submódulo (tema/arcanos-ui; git submodule update --init)
+val arcanosUi = rootProject.file("tema/arcanos-ui/salidas/android")
+androidComponents {
+    onVariants { variante ->
+        variante.sources.kotlin?.addStaticSourceDirectory(arcanosUi.path)
+        variante.sources.res?.addStaticSourceDirectory(arcanosUi.resolve("res").path)
+    }
+}
+
 android {
     namespace = "io.github.el_ermitanho.mazo"
     compileSdk = 37
@@ -59,6 +68,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.text.google.fonts)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
