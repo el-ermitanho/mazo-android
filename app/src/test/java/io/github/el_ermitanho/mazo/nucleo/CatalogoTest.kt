@@ -30,9 +30,9 @@ class CatalogoTest {
         assertEquals(listOf(7, 17), v.enEsteCelular.map { it.numero })
         // El Mazo no se lista a sí mismo.
         assertTrue(v.sinInstalar.none { it.numero == 0 })
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 8, 14, 18, 20), v.sinInstalar.map { it.numero })
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 8, 12, 14, 18, 20), v.sinInstalar.map { it.numero })
         assertEquals(listOf(9, 10, 11, 19, 21), v.otrasPlataformas.map { it.numero })
-        assertEquals(listOf(12, 13, 15, 16), v.libres.map { it.numero })
+        assertEquals(listOf(13, 15, 16), v.libres.map { it.numero })
     }
 
     @Test fun `las mas usadas van primero y el empate respeta el numero`() {
@@ -62,6 +62,8 @@ class CatalogoTest {
         // El Mazo busca la decisión OTA por paquete: si no coincide, la app nunca se actualiza.
         assertEquals("io.github.el_ermitanho.laestrella.app", Catalogo.cartas[17].paquete)
         assertEquals("io.github.el_ermitanho.lafuerza.app", Catalogo.cartas[8].paquete)
+        assertEquals("io.github.el_ermitanho.latemplanza.app", Catalogo.cartas[14].paquete)
+        assertEquals("io.github.el_ermitanho.elcolgado.app", Catalogo.cartas[12].paquete)
     }
 
     @Test fun `el manifest deja ver todos los paquetes del catalogo`() {

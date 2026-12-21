@@ -27,7 +27,7 @@ class ManifiestoTest {
             "com.davidsant7e.mago" to Decision.Disponible(e),
             "io.github.el_ermitanho.elcarro.app" to Decision.AlDia,
             "io.github.el_ermitanho.lafuerza.app" to Decision.Incompatible(99),
-            "com.davidsant7e.templanza" to Decision.NoPublicada,
+            "io.github.el_ermitanho.elcolgado.app" to Decision.NoPublicada,
         )
         assertEquals(
             listOf("com.davidsant7e.mago", "io.github.el_ermitanho.laluna.app", PROPIO),

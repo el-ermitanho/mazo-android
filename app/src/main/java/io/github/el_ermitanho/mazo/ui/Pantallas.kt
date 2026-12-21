@@ -135,7 +135,8 @@ fun Mazo(
             if (vista.sinInstalar.isNotEmpty()) {
                 titulo("Sin instalar · ${vista.sinInstalar.size}")
                 items(vista.sinInstalar, key = { it.numero }) { c ->
-                    CartaApp(carta = c, icono = null, apagada = true, alTocar = { elegida = c }, alMantener = { elegida = c })
+                    // Se ve como carta completa (no en gris): la app existe, solo falta instalarla.
+                    CartaApp(carta = c, icono = null, alTocar = { elegida = c }, alMantener = { elegida = c })
                 }
             }
 
@@ -239,7 +240,7 @@ private fun CartaApp(
     carta: Carta, icono: Drawable?, apagada: Boolean = false, faltan: Int = 0, nueva: Boolean = false,
     alTocar: () -> Unit, alMantener: () -> Unit,
 ) {
-    // Instalada: carta en azul noche fijo (en claro y en oscuro) con tinta durazno.
+    // Instalada o sin instalar: carta en azul noche fijo (en claro y en oscuro) con tinta durazno.
     val fondo = if (apagada) MaterialTheme.colorScheme.surfaceVariant else Arcanos.colores.noche
     val tinta = if (apagada) MaterialTheme.colorScheme.onSurfaceVariant else Arcanos.colores.durazno
     Box {
@@ -277,7 +278,7 @@ private fun CartaApp(
         }
     }
     // Marcas en la esquina: «!» le falta un permiso; «↑» hay cambios en GitHub.
-    // Solo salen en cartas instaladas, que siempre son azul noche: por eso el rojo es el del tema oscuro.
+    // Solo salen en cartas instaladas, que son azul noche: por eso el rojo es el del tema oscuro.
     Row(Modifier.align(Alignment.TopEnd).padding(ArcanosEspacios.Esp1), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (nueva) Marca("↑", Arcanos.colores.durazno, Arcanos.colores.noche)
         if (faltan > 0) Marca("!", ArcanosColores.oscuro.error, ArcanosColores.oscuro.noche)
