@@ -19,7 +19,8 @@
         <package android:name="io.github.el_ermitanho.losenamorados.app" />
         <package android:name="io.github.el_ermitanho.elcarro.app" />
         <package android:name="io.github.el_ermitanho.lafuerza.app" />
-        <package android:name="com.davidsant7e.templanza" />
+        <package android:name="io.github.el_ermitanho.elcolgado.app" />
+        <package android:name="io.github.el_ermitanho.latemplanza.app" />
         <package android:name="io.github.el_ermitanho.laestrella.app" />
         <package android:name="io.github.el_ermitanho.laluna.app" />
         <package android:name="io.github.el_ermitanho.eljuicio.app" />
