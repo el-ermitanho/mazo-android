@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import io.github.el_ermitanho.arcanos.ui.ArcanosTema
+import io.github.el_ermitanho.arcanos.ui.arcanosFamiliasGoogle
+import io.github.el_ermitanho.mazo.R
 import io.github.el_ermitanho.mazo.datos.Actualizador
 import io.github.el_ermitanho.mazo.datos.Apps
 import io.github.el_ermitanho.mazo.datos.Estado
@@ -32,6 +35,8 @@ class MainActivity : ComponentActivity() {
     private val estado by lazy { Estado(this) }
     private val actualizador by lazy { Actualizador(this) }
     private val contador by lazy { Usos(this) }
+    /** Fuentes de Arcanos UI (Google Fonts); sin Play Services caen a las del sistema. */
+    private val familias by lazy { arcanosFamiliasGoogle(R.array.arcanos_fuentes_certs) }
 
     private var instaladas by mutableStateOf<Map<String, Instalada>>(emptyMap())
     private var usos by mutableStateOf<Map<String, Int>>(emptyMap())
@@ -50,7 +55,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            TemaMazo {
+            ArcanosTema(familias = familias) {
                 Mazo(
                     datos = DatosMazo(
                         Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar,
