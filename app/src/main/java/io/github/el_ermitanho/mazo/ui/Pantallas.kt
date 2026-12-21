@@ -45,7 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,14 +138,14 @@ fun Mazo(
             if (vista.sinInstalar.isNotEmpty()) {
                 titulo("Sin instalar · ${vista.sinInstalar.size}")
                 items(vista.sinInstalar, key = { it.numero }) { c ->
-                    // Se ve como carta completa (no en gris): la app existe, solo falta instalarla.
-                    CartaApp(carta = c, icono = null, alTocar = { elegida = c }, alMantener = { elegida = c })
+                    // Se ve con su ilustración (no en gris): la app existe, solo falta instalarla.
+                    CartaOIlustracion(c, apagada = false) { elegida = c }
                 }
             }
 
             titulo("En otras plataformas · ${vista.otrasPlataformas.size}")
             items(vista.otrasPlataformas, key = { it.numero }) { c ->
-                CartaApp(carta = c, icono = null, apagada = true, alTocar = { elegida = c }, alMantener = { elegida = c })
+                CartaOIlustracion(c, apagada = true) { elegida = c }
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "libres") {
@@ -284,6 +287,28 @@ private fun CartaApp(
         if (faltan > 0) Marca("!", ArcanosColores.oscuro.error, ArcanosColores.oscuro.noche)
     }
     }
+}
+
+/** La carta con su ilustración; si no tiene, la carta dibujada (en gris si [apagada]). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CartaOIlustracion(carta: Carta, apagada: Boolean, alTocar: () -> Unit) {
+    val imagen = ImagenesCartas.de(carta.numero)
+    if (imagen == null) {
+        CartaApp(carta = carta, icono = null, apagada = apagada, alTocar = alTocar, alMantener = alTocar)
+        return
+    }
+    val forma = RoundedCornerShape(ArcanosRadios.RadioM)
+    Image(
+        painterResource(imagen),
+        contentDescription = carta.titulo + if (carta.proyecto.isNotBlank() && carta.proyecto != carta.nombre) " · ${carta.proyecto}" else "",
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(ImagenesCartas.PROPORCION)
+            .clip(forma)
+            .combinedClickable(onClick = alTocar, onLongClick = alTocar, onLongClickLabel = "Opciones"),
+        contentScale = ContentScale.Fit,
+    )
 }
 
 @Composable
