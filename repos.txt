@@ -5,6 +5,7 @@ audionovel-desktop https://github.com/el-ermitanho/audionovel-desktop
 codelock-android https://github.com/el-ermitanho/codelock-android
 codelock-windows https://github.com/el-ermitanho/codelock-windows
 el-carro-android https://github.com/el-ermitanho/el-carro-android
+el-colgado-android https://github.com/el-ermitanho/el-colgado-android
 el-mago https://github.com/el-ermitanho/el-mago
 el-mundo https://github.com/el-ermitanho/el-mundo
 emperador-android https://github.com/el-ermitanho/emperador-android
