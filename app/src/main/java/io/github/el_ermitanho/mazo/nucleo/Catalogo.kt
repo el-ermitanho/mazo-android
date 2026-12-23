@@ -12,7 +12,7 @@ enum class Plataforma { ANDROID, OTRA, LIBRE }
  * Una carta de los Arcanos Mayores y lo que hay detrás de ella.
  *
  * @param paquete identificador de la app Android (null si no hay app Android).
- * @param apk enlace directo al APK compilado en GitHub (solo repos públicos con CI).
+ * @param apk enlace directo al APK compilado en GitHub (apps que publica el CI, aunque su repo sea privado).
  */
 data class Carta(
     val numero: Int,
@@ -97,10 +97,12 @@ object Catalogo {
         Carta(11, "La Justicia", "La Justicia", "Revisa el commit y sugiere el mensaje.", Plataforma.OTRA,
             repo = GH + "justicia", donde = "VS Code, Kiro y Visual Studio"),
         Carta(12, "El Colgado", "El Colgado", "Dudas y direcciones guardadas con la voz, sin mirar la pantalla.", Plataforma.ANDROID,
-            paquete = "io.github.el_ermitanho.elcolgado.app", repo = GH + "el-colgado-android"),
+            paquete = "io.github.el_ermitanho.elcolgado.app", repo = GH + "el-colgado-android",
+            apk = "https://github.com/el-ermitanho/el-ermitanho.github.io/releases/download/el-colgado-ultima/el-colgado.apk"),
         Carta(13, "La Muerte", "", "", Plataforma.LIBRE),
         Carta(14, "La Templanza", "La Templanza", "Horas en Azure DevOps Boards.", Plataforma.ANDROID,
-            paquete = "io.github.el_ermitanho.latemplanza.app", bateria = true),
+            paquete = "io.github.el_ermitanho.latemplanza.app",
+            apk = "https://github.com/el-ermitanho/el-ermitanho.github.io/releases/download/la-templanza-ultima/la-templanza.apk", bateria = true),
         Carta(15, "El Diablo", "", "", Plataforma.LIBRE),
         Carta(16, "La Torre", "", "", Plataforma.LIBRE),
         Carta(17, "La Estrella", "AudioNovel", "Novelas traducidas en audio, retoma donde quedaste.", Plataforma.ANDROID,
