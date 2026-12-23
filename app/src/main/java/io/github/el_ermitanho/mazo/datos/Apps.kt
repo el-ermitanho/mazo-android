@@ -62,11 +62,6 @@ class Apps(private val ctx: Context) {
         return iniciar(i, "ajuste_" + a.name.lowercase(), paquete) || ajustes(paquete)
     }
 
-    /** Opciones de desarrollador (depuración USB). */
-    fun opcionesDesarrollador(): Boolean = iniciar(
-        Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "desarrollador", "ajustes",
-    ) || iniciar(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "acerca", "ajustes")
-
     fun enlace(url: String): Boolean =
         iniciar(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "enlace", url)
 

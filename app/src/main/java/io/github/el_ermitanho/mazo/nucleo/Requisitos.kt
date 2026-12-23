@@ -90,20 +90,6 @@ object Requisitos {
         null -> EstadoReq.DESCONOCIDO
     }
 
-    /** Requisitos que faltan y no son opcionales (para la marca «!» en la carta). */
+    /** Requisitos que faltan y no son opcionales (para el registro). */
     fun faltan(lista: List<Requisito>): Int = lista.count { it.estado == EstadoReq.FALTA && !it.opcional }
-}
-
-/** Depuración USB y opciones de desarrollador del celular. */
-data class Depuracion(val opcionesDesarrollador: Boolean, val usb: Boolean, val inalambrica: Boolean) {
-    /** Texto para el aviso de la pantalla principal. */
-    val aviso: String
-        get() = when {
-            usb && inalambrica -> "Depuración USB e inalámbrica activas. Sirven para instalar desde el PC; apágalas si no las usas (algunos bancos no abren con la depuración activa)."
-            usb -> "Depuración USB activa. Sirve para instalar desde el PC (compilar-todo.bat); apágala si no la usas (algunos bancos no abren con ella activa)."
-            inalambrica -> "Depuración inalámbrica activa. Apágala si no la estás usando."
-            opcionesDesarrollador -> "Depuración USB apagada. Para instalar desde el PC, actívala en Opciones de desarrollador."
-            else -> "Opciones de desarrollador apagadas. Para instalar desde el PC: Ajustes → Acerca del teléfono → toca 7 veces «Número de compilación»."
-        }
-    val activa: Boolean get() = usb || inalambrica
 }
