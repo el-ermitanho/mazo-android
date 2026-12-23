@@ -50,12 +50,18 @@ class CatalogoTest {
         assertEquals(listOf(18, 7, 17, 1), v.enEsteCelular.map { it.numero })
     }
 
-    @Test fun `apk solo en repos publicos con CI`() {
+    @Test fun `apk solo en apps publicadas por el CI`() {
         val conApk = Catalogo.cartas.filter { it.apk != null }.map { it.numero }
-        assertEquals(listOf(0, 3, 4, 5, 6, 7, 8, 17, 18, 20), conApk)
+        assertEquals(listOf(0, 3, 4, 5, 6, 7, 8, 12, 14, 17, 18, 20), conApk)
         assertTrue(Catalogo.cartas.mapNotNull { it.apk }.all { it.startsWith("https://github.com/el-ermitanho/") && it.endsWith(".apk") })
         assertEquals("El Juicio", Catalogo.cartas[20].proyecto)
         assertEquals("io.github.el_ermitanho.eljuicio.app", Catalogo.cartas[20].paquete)
+    }
+
+    @Test fun `toda app publicada por OTA tiene enlace para instalarla`() {
+        // Sin «apk», una app que no está instalada no muestra «Descargar APK» (pasó con XII y XIV).
+        val sinApk = Catalogo.cartas.filter { it.paquete.orEmpty().startsWith("io.github.el_ermitanho.") && it.apk == null }
+        assertTrue("Sin enlace al APK: ${sinApk.map { it.titulo }}", sinApk.isEmpty())
     }
 
     @Test fun `el paquete de cada carta coincide con la clave de versions_json`() {
