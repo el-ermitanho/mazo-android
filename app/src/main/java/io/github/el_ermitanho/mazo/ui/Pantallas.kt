@@ -64,12 +64,10 @@ import io.github.el_ermitanho.mazo.nucleo.Catalogo
 import io.github.el_ermitanho.mazo.nucleo.PROPIO
 import io.github.el_ermitanho.mazo.nucleo.Comparacion
 import io.github.el_ermitanho.mazo.nucleo.Decision
-import io.github.el_ermitanho.mazo.nucleo.Depuracion
 import io.github.el_ermitanho.mazo.nucleo.EstadoReq
 import io.github.el_ermitanho.mazo.nucleo.Instalada
 import io.github.el_ermitanho.mazo.nucleo.Manifiesto
 import io.github.el_ermitanho.mazo.nucleo.Requisito
-import io.github.el_ermitanho.mazo.nucleo.Requisitos
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -117,7 +115,6 @@ fun Mazo(
                     AvisoActualizarTodo(pendientes.size, datos.progreso, datos.buscando || datos.actualizando != null, acciones.actualizarTodo)
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "depuracion") { AvisoDepuracion(datos.depuracion, acciones.desarrollador) }
             titulo("En este celular · ${vista.enEsteCelular.size}")
             if (vista.enEsteCelular.isEmpty()) {
                 texto("Todavía no hay apps de los Arcanos instaladas. Instálalas desde el PC con compilar-todo.bat.")
@@ -127,13 +124,12 @@ fun Mazo(
                 CartaApp(
                     carta = c,
                     icono = c.paquete?.let(icono),
-                    faltan = Requisitos.faltan(datos.requisitos[p].orEmpty()),
                     nueva = datos.ota[p] is Decision.Disponible || datos.versiones[p] is Comparacion.HayCambios,
                     alTocar = { c.paquete?.let(acciones.abrir) },
                     alMantener = { elegida = c },
                 )
             }
-            texto("Las que más abres desde aquí van primero. Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «!» = le falta un permiso · «↑» = hay versión nueva o cambios en GitHub.")
+            texto("Las que más abres desde aquí van primero. Toca una carta para abrirla; mantenla presionada para ver sus permisos, la versión, enviar su registro o abrir sus ajustes. «↑» = hay versión nueva o cambios en GitHub.")
 
             if (vista.sinInstalar.isNotEmpty()) {
                 titulo("Sin instalar · ${vista.sinInstalar.size}")
@@ -240,7 +236,7 @@ private fun LazyGridScope.texto(t: String) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CartaApp(
-    carta: Carta, icono: Drawable?, apagada: Boolean = false, faltan: Int = 0, nueva: Boolean = false,
+    carta: Carta, icono: Drawable?, apagada: Boolean = false, nueva: Boolean = false,
     alTocar: () -> Unit, alMantener: () -> Unit,
 ) {
     // Instalada o sin instalar: carta en azul noche fijo (en claro y en oscuro) con tinta durazno.
@@ -280,12 +276,8 @@ private fun CartaApp(
             }
         }
     }
-    // Marcas en la esquina: «!» le falta un permiso; «↑» hay cambios en GitHub.
-    // Solo salen en cartas instaladas, que son azul noche: por eso el rojo es el del tema oscuro.
-    Row(Modifier.align(Alignment.TopEnd).padding(ArcanosEspacios.Esp1), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (nueva) Marca("↑", Arcanos.colores.durazno, Arcanos.colores.noche)
-        if (faltan > 0) Marca("!", ArcanosColores.oscuro.error, ArcanosColores.oscuro.noche)
-    }
+    // Marca en la esquina: «↑» hay versión nueva o cambios en GitHub. Los permisos que faltan solo se ven en el detalle.
+    if (nueva) Marca("↑", Arcanos.colores.durazno, Arcanos.colores.noche, Modifier.align(Alignment.TopEnd).padding(ArcanosEspacios.Esp1))
     }
 }
 
@@ -312,25 +304,12 @@ private fun CartaOIlustracion(carta: Carta, apagada: Boolean, alTocar: () -> Uni
 }
 
 @Composable
-private fun Marca(texto: String, fondo: Color, tinta: Color) {
+private fun Marca(texto: String, fondo: Color, tinta: Color, modifier: Modifier = Modifier) {
     Box(
-        Modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp).background(fondo, RoundedCornerShape(ArcanosRadios.RadioPill)),
+        modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp).background(fondo, RoundedCornerShape(ArcanosRadios.RadioPill)),
         contentAlignment = Alignment.Center,
     ) {
         Text(texto, color = tinta, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun AvisoDepuracion(d: Depuracion, abrir: () -> Unit) {
-    val color = if (d.activa) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
-    Column(
-        Modifier.fillMaxWidth().background(color, RoundedCornerShape(ArcanosRadios.RadioM)).padding(ArcanosEspacios.Esp4),
-        verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp1),
-    ) {
-        Text(if (d.activa) "Depuración activa" else "Depuración apagada", fontWeight = FontWeight.Bold)
-        Text(d.aviso, style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = abrir) { Text("Opciones de desarrollador") }
     }
 }
 
@@ -416,7 +395,7 @@ private fun Boton(texto: String, alTocar: () -> Unit) {
 private fun FilaRequisito(paquete: String, r: Requisito, a: Acciones) {
     val (signo, color) = when (r.estado) {
         EstadoReq.OK -> "✓" to Arcanos.colores.exito
-        EstadoReq.FALTA -> (if (r.opcional) "○" else "✗") to (if (r.opcional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+        EstadoReq.FALTA -> (if (r.opcional) "○" else "!") to (if (r.opcional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
         EstadoReq.DESCONOCIDO -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Column {

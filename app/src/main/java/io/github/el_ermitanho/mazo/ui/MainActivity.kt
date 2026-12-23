@@ -20,7 +20,6 @@ import io.github.el_ermitanho.mazo.nucleo.Ajuste
 import io.github.el_ermitanho.mazo.nucleo.Catalogo
 import io.github.el_ermitanho.mazo.nucleo.Comparacion
 import io.github.el_ermitanho.mazo.nucleo.Decision
-import io.github.el_ermitanho.mazo.nucleo.Depuracion
 import io.github.el_ermitanho.mazo.nucleo.Instalada
 import io.github.el_ermitanho.mazo.nucleo.Manifiesto
 import io.github.el_ermitanho.mazo.nucleo.Requisito
@@ -41,7 +40,6 @@ class MainActivity : ComponentActivity() {
     private var instaladas by mutableStateOf<Map<String, Instalada>>(emptyMap())
     private var usos by mutableStateOf<Map<String, Int>>(emptyMap())
     private var requisitos by mutableStateOf<Map<String, List<Requisito>>>(emptyMap())
-    private var depuracion by mutableStateOf(Depuracion(false, false, false))
     private var versiones by mutableStateOf<Map<String, Comparacion>>(emptyMap())
     private var buscando by mutableStateOf(false)
     private var ota by mutableStateOf<Map<String, Decision>>(emptyMap())
@@ -58,7 +56,7 @@ class MainActivity : ComponentActivity() {
             ArcanosTema(familias = familias) {
                 Mazo(
                     datos = DatosMazo(
-                        Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, depuracion, versiones, buscando, ota, actualizando, reinstalar,
+                        Catalogo.vista(instaladas, usos = usos), instaladas, requisitos, versiones, buscando, ota, actualizando, reinstalar,
                         progreso = if (totalCola > 0) Progreso(totalCola - cola.size, totalCola) else null,
                     ),
                     icono = apps::icono,
@@ -69,7 +67,6 @@ class MainActivity : ComponentActivity() {
                         registro = { avisarSi(!apps.enviarRegistro(it), "Esta versión aún no tiene «Enviar registro»: actualízala desde el PC.") },
                         ajustes = { avisarSi(!apps.ajustes(it), "No se pudieron abrir los ajustes.") },
                         ajuste = { p, a -> avisarSi(!apps.ajuste(p, a), "No se pudo abrir ese ajuste.") },
-                        desarrollador = { avisarSi(!apps.opcionesDesarrollador(), "No se pudieron abrir las opciones de desarrollador.") },
                         enlace = { avisarSi(!apps.enlace(it), "No hay un navegador para abrir el enlace.") },
                         buscarVersiones = { buscarVersiones() },
                         actualizar = ::actualizar,
@@ -92,7 +89,6 @@ class MainActivity : ComponentActivity() {
         instaladas = apps.instaladas()
         usos = contador.todos()
         requisitos = estado.requisitos(instaladas.keys)
-        depuracion = estado.depuracion()
         if (esperandoInstalador) {
             esperandoInstalador = false
             siguiente()
@@ -100,7 +96,6 @@ class MainActivity : ComponentActivity() {
         Registro.evento(
             "MAZO", "revision", "apps" to instaladas.size,
             "con_faltantes" to requisitos.count { (_, r) -> io.github.el_ermitanho.mazo.nucleo.Requisitos.faltan(r) > 0 },
-            "depuracion_usb" to depuracion.usb,
         )
     }
 
@@ -204,7 +199,6 @@ class DatosMazo(
     val vista: io.github.el_ermitanho.mazo.nucleo.Vista,
     val instaladas: Map<String, Instalada>,
     val requisitos: Map<String, List<Requisito>>,
-    val depuracion: Depuracion,
     val versiones: Map<String, Comparacion>,
     val buscando: Boolean,
     /** OTA: decisión por paquete según versions.json. */
@@ -226,7 +220,6 @@ class Acciones(
     val registro: (String) -> Unit,
     val ajustes: (String) -> Unit,
     val ajuste: (String, Ajuste) -> Unit,
-    val desarrollador: () -> Unit,
     val enlace: (String) -> Unit,
     val buscarVersiones: () -> Unit,
     val actualizar: (String) -> Unit = {},

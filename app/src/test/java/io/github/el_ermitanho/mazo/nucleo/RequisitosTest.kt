@@ -34,12 +34,6 @@ class RequisitosTest {
         assertTrue(Requisitos.de(Hechos(permisos = emptyMap())).isEmpty())
     }
 
-    @Test fun `aviso de depuracion`() {
-        assertTrue(Depuracion(true, true, false).aviso.startsWith("Depuración USB activa"))
-        assertTrue(Depuracion(true, false, false).aviso.contains("apagada"))
-        assertTrue(Depuracion(false, false, false).aviso.contains("7 veces"))
-    }
-
     @Test fun `versiones contra github`() {
         val json = """{"sha":"6546dc0abcdef","commit":{"message":"0 · El Mazo 0.1\n\ndetalle","committer":{"date":"2026-11-15T22:37:00Z"},"author":{"date":"2026-11-15T22:30:00Z"}}}"""
         val u = Versiones.leer(json)!!

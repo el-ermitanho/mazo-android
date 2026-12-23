@@ -9,25 +9,14 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import io.github.el_ermitanho.mazo.nucleo.Catalogo
-import io.github.el_ermitanho.mazo.nucleo.Depuracion
 import io.github.el_ermitanho.mazo.nucleo.Hechos
 import io.github.el_ermitanho.mazo.nucleo.Requisito
 import io.github.el_ermitanho.mazo.nucleo.Requisitos
 import io.github.el_ermitanho.mazo.registro.Registro
 
-/** Lee de Android el estado de permisos de las otras apps y la depuración USB. */
+/** Lee de Android el estado de permisos de las otras apps. */
 class Estado(private val ctx: Context) {
     private val pm = ctx.packageManager
-
-    fun depuracion(): Depuracion {
-        val r = ctx.contentResolver
-        fun global(nombre: String) = runCatching { Settings.Global.getInt(r, nombre, 0) == 1 }.getOrDefault(false)
-        return Depuracion(
-            opcionesDesarrollador = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
-            usb = global(Settings.Global.ADB_ENABLED),
-            inalambrica = global("adb_wifi_enabled"),
-        )
-    }
 
     /** Requisitos de cada app instalada de los Arcanos. */
     fun requisitos(instaladas: Set<String>): Map<String, List<Requisito>> = instaladas.associateWith { p ->
