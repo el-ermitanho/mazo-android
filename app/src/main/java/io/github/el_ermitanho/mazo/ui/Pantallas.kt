@@ -10,23 +10,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +44,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,19 +55,12 @@ import io.github.el_ermitanho.arcanos.ui.Arcanos
 import io.github.el_ermitanho.arcanos.ui.ArcanosColores
 import io.github.el_ermitanho.arcanos.ui.ArcanosEspacios
 import io.github.el_ermitanho.arcanos.ui.ArcanosRadios
-import io.github.el_ermitanho.mazo.nucleo.Ajuste
 import io.github.el_ermitanho.mazo.nucleo.Carta
 import io.github.el_ermitanho.mazo.nucleo.Catalogo
 import io.github.el_ermitanho.mazo.nucleo.PROPIO
 import io.github.el_ermitanho.mazo.nucleo.Comparacion
 import io.github.el_ermitanho.mazo.nucleo.Decision
-import io.github.el_ermitanho.mazo.nucleo.EstadoReq
-import io.github.el_ermitanho.mazo.nucleo.Instalada
 import io.github.el_ermitanho.mazo.nucleo.Manifiesto
-import io.github.el_ermitanho.mazo.nucleo.Requisito
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,12 +73,14 @@ fun Mazo(
     var elegida by remember { mutableStateOf<Carta?>(null) }
     var verLibres by rememberSaveable { mutableStateOf(false) }
 
+    // Los testTag salen como resource-id: así los encuentran los flujos de Maestro.
     Scaffold(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         topBar = {
             TopAppBar(
                 title = { Text("0 · El Mazo") },
                 actions = {
-                    TextButton(onClick = acciones.buscarVersiones, enabled = !datos.buscando) {
+                    TextButton(onClick = acciones.buscarVersiones, enabled = !datos.buscando, modifier = Modifier.testTag("buscar-versiones")) {
                         Text(if (datos.buscando) "Buscando…" else "Buscar versiones", color = Arcanos.colores.durazno)
                     }
                 },
@@ -145,7 +137,7 @@ fun Mazo(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "libres") {
-                TextButton(onClick = { verLibres = !verLibres }) {
+                TextButton(onClick = { verLibres = !verLibres }, modifier = Modifier.testTag("cartas-libres")) {
                     Text((if (verLibres) "▾ " else "▸ ") + "Cartas libres · ${vista.libres.size}")
                 }
             }
@@ -195,7 +187,7 @@ private fun AvisoActualizarTodo(pendientes: Int, progreso: Progreso?, ocupado: B
         } else {
             Text("↑ ${if (pendientes == 1) "1 app tiene" else "$pendientes apps tienen"} versión nueva", fontWeight = FontWeight.Bold)
             Text("Android pide confirmar cada una.", style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = actualizarTodo, enabled = !ocupado) { Text("Actualizar todo") }
+            TextButton(onClick = actualizarTodo, enabled = !ocupado, modifier = Modifier.testTag("actualizar-todo")) { Text("Actualizar todo") }
         }
     }
 }
@@ -245,6 +237,7 @@ private fun CartaApp(
     Box {
     Column(
         Modifier
+            .testTag("carta-${carta.numero}")
             .fillMaxWidth()
             .aspectRatio(0.62f)
             .background(fondo, RoundedCornerShape(ArcanosRadios.RadioM))
@@ -295,6 +288,7 @@ private fun CartaOIlustracion(carta: Carta, apagada: Boolean, alTocar: () -> Uni
         painterResource(imagen),
         contentDescription = carta.titulo + if (carta.proyecto.isNotBlank() && carta.proyecto != carta.nombre) " · ${carta.proyecto}" else "",
         modifier = Modifier
+            .testTag("carta-${carta.numero}")
             .fillMaxWidth()
             .aspectRatio(ImagenesCartas.PROPORCION)
             .clip(forma)
@@ -312,106 +306,3 @@ private fun Marca(texto: String, fondo: Color, tinta: Color, modifier: Modifier 
         Text(texto, color = tinta, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }
-
-private val fecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-
-@Composable
-private fun DialogoCarta(
-    c: Carta, instalada: Instalada?, reqs: List<Requisito>, version: Comparacion?,
-    ota: Decision?, descargando: Boolean, a: Acciones, cerrar: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = cerrar,
-        title = { Text(c.titulo) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(ArcanosEspacios.Esp2)) {
-                if (c.proyecto.isNotBlank()) Text(c.proyecto, fontWeight = FontWeight.Bold)
-                if (c.descripcion.isNotBlank()) Text(c.descripcion)
-                c.donde?.let { Text("Dónde: $it", style = MaterialTheme.typography.bodySmall) }
-                if (instalada != null) {
-                    Text(
-                        "Versión ${instalada.version ?: "?"} · actualizada el ${fecha.format(Date(instalada.actualizada))}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                } else if (c.paquete != null) {
-                    Text(
-                        if (c.apk != null) "No está instalada. Puedes bajar el APK de GitHub o instalarla desde el PC."
-                        else "No está instalada. Se instala desde el PC: compilar-todo.bat → I.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                when (ota) {
-                    is Decision.Disponible -> Text(
-                        "↑ Versión ${ota.entrada.versionName} lista para instalar desde aquí." + (ota.entrada.notas?.let { " $it" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
-                    )
-                    is Decision.Incompatible -> Text(
-                        "La versión nueva necesita Android con API ${ota.minSdk} o superior.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    else -> {}
-                }
-                if (ota !is Decision.Disponible) when (version) {
-                    is Comparacion.HayCambios -> Text(
-                        "↑ Hay cambios en GitHub del ${fecha.format(Date(version.cambio.fechaMs))} (${version.cambio.sha}: ${version.cambio.mensaje}). " +
-                            if (c.apk != null) "Baja el APK nuevo." else "Actualízala desde el PC: actualizar-todo.bat y compilar-todo.bat → I.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
-                    )
-                    is Comparacion.AlDia -> Text("Al día con GitHub.", style = MaterialTheme.typography.bodySmall)
-                    is Comparacion.SinDato -> Text(version.motivo, style = MaterialTheme.typography.bodySmall)
-                    null -> {}
-                }
-                if (reqs.isNotEmpty() && c.paquete != null) {
-                    Text("Permisos", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = ArcanosEspacios.Esp1))
-                    reqs.forEach { r -> FilaRequisito(c.paquete, r, a) }
-                }
-                Spacer(Modifier.height(ArcanosEspacios.Esp1))
-                val p = c.paquete
-                if (p != null && ota is Decision.Disponible) {
-                    Boton(if (descargando) "Descargando…" else "Actualizar a ${ota.entrada.versionName}") { if (!descargando) a.actualizar(p) }
-                }
-                if (p != null && instalada != null) {
-                    Boton("Abrir") { a.abrir(p); cerrar() }
-                    Boton("Enviar registro") { a.registro(p); cerrar() }
-                    Boton("Ajustes de la app") { a.ajustes(p); cerrar() }
-                }
-                if (ota !is Decision.Disponible && (instalada == null || version is Comparacion.HayCambios)) c.apk?.let { url -> Boton("Descargar APK") { a.enlace(url); cerrar() } }
-                c.repo?.let { url -> Boton("Ver en GitHub") { a.enlace(url); cerrar() } }
-            }
-        },
-        confirmButton = { TextButton(onClick = cerrar) { Text("Cerrar") } },
-    )
-}
-
-@Composable
-private fun Boton(texto: String, alTocar: () -> Unit) {
-    Row(Modifier.fillMaxWidth()) {
-        TextButton(onClick = alTocar) { Text(texto) }
-        Spacer(Modifier.width(1.dp))
-    }
-}
-
-@Composable
-private fun FilaRequisito(paquete: String, r: Requisito, a: Acciones) {
-    val (signo, color) = when (r.estado) {
-        EstadoReq.OK -> "✓" to Arcanos.colores.exito
-        EstadoReq.FALTA -> (if (r.opcional) "○" else "!") to (if (r.opcional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
-        EstadoReq.DESCONOCIDO -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(signo, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
-            Text(r.nombre + if (r.opcional) " (opcional)" else "", Modifier.weight(1f))
-            if (r.estado != EstadoReq.OK && r.ajuste != Ajuste.ADB) TextButton(onClick = { a.ajuste(paquete, r.ajuste) }) { Text("Abrir") }
-        }
-        if (r.estado != EstadoReq.OK) {
-            val extra = when {
-                r.ajuste == Ajuste.ADB -> "\nadb shell pm grant $paquete android.permission.WRITE_SECURE_SETTINGS"
-                r.estado == EstadoReq.DESCONOCIDO -> "\nAndroid no deja verlo desde El Mazo: revísalo con «Abrir»."
-                else -> ""
-            }
-            Text(r.ayuda + extra, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 22.dp))
-        }
-    }
-}
-
